@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar: #1C252E;
+  --color-sidebar-hover: #26323D;
+  --color-cyan-primary: #4EB5C3;
+}
+
+@layer base {
+  body {
+    @apply font-sans text-[13px] text-slate-700 bg-slate-50;
+  }
+}
+
+@layer components {
+  .table-dense th {
+    @apply px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 bg-slate-50;
+  }
+  .table-dense td {
+    @apply px-2 py-1.5 text-[12px] border-b border-slate-100;
+  }
+  .table-dense tr:hover {
+    @apply bg-slate-50;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-slate-200 rounded-full hover:bg-slate-300;
+  }
+
+  /* Input field tái sử dụng trong các form */
+  .input-field {
+    @apply w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500/40 transition-all placeholder-slate-400;
+  }
+}
+
+.sidebar-active {
+  @apply bg-cyan-primary/10 text-cyan-primary border-r-4 border-cyan-primary;
+}
