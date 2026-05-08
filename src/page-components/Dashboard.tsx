@@ -156,15 +156,15 @@ export const Dashboard: React.FC = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Tổng quan hệ thống</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900">Tổng quan hệ thống</h1>
           <p className="text-slate-500 text-sm mt-1">
             Dữ liệu thời gian thực •{' '}
             <span className="text-emerald-600 font-medium animate-pulse">● Live</span>
           </p>
         </div>
-        <div className="flex gap-3 items-center">
+        <div className="flex flex-wrap gap-3 items-center w-full md:w-auto">
           {/* Quick Booking Button */}
           <button 
             onClick={() => window.location.href = '/booking/search'}
@@ -196,7 +196,7 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <StatCard title="Tổng đặt phòng"   value={loading ? '...' : stats.totalBookings}   trend={0}  icon={Calendar}    colorClass="bg-[#4EB5C3]" loading={loading} />
         <StatCard 
           title="Tổng doanh thu"   
@@ -331,8 +331,8 @@ export const Dashboard: React.FC = () => {
                 Xem tất cả <ArrowUpRight className="w-3 h-3" />
               </a>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full table-dense">
+            <div className="overflow-x-auto w-full">
+              <table className="min-w-full whitespace-nowrap table-dense">
                 <thead>
                   <tr>
                     <th>Mã</th>

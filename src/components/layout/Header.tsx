@@ -3,11 +3,15 @@
 // Thêm: search chức năng, avatar dropdown với logout, nút settings
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Bell, Search, User, LogOut, Settings, ChevronDown, X } from 'lucide-react';
+import { Bell, Search, User, LogOut, Settings, ChevronDown, X, Menu, Hotel } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 
-export const Header: React.FC = () => {
+interface HeaderProps {
+  onOpenMobileMenu?: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,10 +84,26 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-40 flex-shrink-0">
+    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 sticky top-0 z-40 flex-shrink-0">
+      {/* Hamburger Menu & Logo (Mobile Only) */}
+      <div className="flex items-center gap-3 lg:hidden mr-2">
+        <button 
+          onClick={onOpenMobileMenu}
+          className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg transition-colors"
+        >
+          <Menu className="w-6 h-6" />
+        </button>
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 bg-[#4EB5C3] rounded-lg flex items-center justify-center flex-shrink-0">
+            <Hotel className="w-4 h-4 text-white" />
+          </div>
+          <span className="text-lg font-bold text-slate-900 tracking-tight hidden sm:block">Skybeds</span>
+        </div>
+      </div>
+
       {/* Search */}
       <div className="flex items-center gap-4 flex-1">
-        <div className="relative w-full max-w-sm">
+        <div className="relative w-full max-w-sm hidden md:block">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"

@@ -29,44 +29,52 @@ const menuItems = [
 interface SidebarProps {
   collapsed: boolean;
   onToggle: () => void;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, isMobileOpen, onCloseMobile }) => {
   const pathname = usePathname();
   const { user } = useAuth();
 
   return (
     <aside
       className={cn(
-        'h-screen bg-sidebar text-slate-300 flex flex-col fixed left-0 top-0 z-50 transition-all duration-300 ease-in-out',
-        collapsed ? 'w-[68px]' : 'w-[260px]'
+        'h-screen bg-sidebar text-slate-300 flex flex-col fixed lg:sticky left-0 top-0 z-50 transition-all duration-300 ease-in-out',
+        collapsed ? 'lg:w-[68px]' : 'lg:w-[260px]',
+        isMobileOpen ? 'translate-x-0 w-[280px]' : '-translate-x-full lg:translate-x-0'
       )}
     >
       {/* Header logo + toggle */}
       <div className={cn('flex items-center border-b border-slate-800 flex-shrink-0', collapsed ? 'justify-center py-4' : 'px-4 h-16 justify-between')}>
-        {!collapsed && (
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-[#4EB5C3] rounded-lg flex items-center justify-center flex-shrink-0">
-              <Hotel className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-lg font-bold text-white tracking-tight">Skybeds</span>
-          </div>
-        )}
-        {collapsed && (
-          <div className="w-8 h-8 bg-[#4EB5C3] rounded-lg flex items-center justify-center">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 bg-[#4EB5C3] rounded-lg flex items-center justify-center flex-shrink-0">
             <Hotel className="w-4 h-4 text-white" />
           </div>
-        )}
+          {(!collapsed || isMobileOpen) && (
+            <span className="text-lg font-bold text-white tracking-tight">Skybeds</span>
+          )}
+        </div>
+
+        {/* Nút đóng cho Mobile */}
+        <button 
+          onClick={onCloseMobile} 
+          className="p-1.5 text-slate-500 hover:text-white lg:hidden rounded-lg transition-colors"
+        >
+          <PanelLeftClose className="w-5 h-5" />
+        </button>
+
+        {/* Nút toggle cho Desktop */}
         {!collapsed && (
-          <button onClick={onToggle} className="p-1.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+          <button onClick={onToggle} className="hidden lg:block p-1.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
             <PanelLeftClose className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      {/* Nút mở sidebar khi collapsed */}
+      {/* Nút mở sidebar khi collapsed (Desktop) */}
       {collapsed && (
-        <button onClick={onToggle} className="mx-auto mt-3 p-2 text-slate-500 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+        <button onClick={onToggle} className="hidden lg:block mx-auto mt-3 p-2 text-slate-500 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
           <PanelLeftOpen className="w-4 h-4" />
         </button>
       )}
@@ -75,9 +83,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
       <nav className="flex-1 px-2 py-4 space-y-0.5 overflow-y-auto scrollbar-thin">
         {menuItems.map((item) => {
           // Kiểm tra quyền truy cập (RBAC)
-          const userRole = user?.role || 'Admin'; // Mặc định cho trường hợp chưa load kịp user
+          const userRole = user?.role || 'Admin';
           if (!item.roles.includes(userRole) && userRole !== 'Admin') {
-            // Nếu không có quyền và không phải là Admin (trong trường hợp config lỗi), thì ẩn đi
             return null;
           }
 
@@ -86,17 +93,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
             <Link
               key={item.path}
               href={item.path}
+              onClick={onCloseMobile}
               title={collapsed ? item.label : undefined}
               className={cn(
                 'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group relative',
-                collapsed && 'justify-center px-0',
+                collapsed && !isMobileOpen && 'justify-center px-0',
                 isActive
                   ? 'bg-[#4EB5C3]/10 text-[#4EB5C3] border-r-4 border-[#4EB5C3]'
                   : 'hover:bg-slate-800 hover:text-white text-slate-400'
               )}
             >
               <item.icon className="w-5 h-5 flex-shrink-0" />
-              {!collapsed && (
+              {(!collapsed || isMobileOpen) && (
                 <>
                   <span className="text-[13px] font-medium flex-1 truncate">{item.label}</span>
                   {!isActive && <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-50 transition-opacity" />}
@@ -108,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
       </nav>
 
       {/* User info */}
-      {!collapsed && (
+      {(!collapsed || isMobileOpen) && (
         <div className="p-3 border-t border-slate-800 flex-shrink-0">
           <div className="flex items-center gap-3 px-2 py-2">
             <div className="w-8 h-8 rounded-full bg-[#4EB5C3]/20 flex items-center justify-center text-xs font-bold text-[#4EB5C3] flex-shrink-0">

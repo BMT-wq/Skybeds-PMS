@@ -18,29 +18,43 @@ interface MainLayoutProps {
 export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Trang auth không có sidebar/header
   if (AUTH_PAGES.includes(pathname)) {
     return <>{children}</>;
   }
 
-  const sidebarWidth = collapsed ? 68 : 260;
+  const toggleSidebar = () => setCollapsed(c => !c);
+  const toggleMobileMenu = () => setIsMobileMenuOpen(prev => !prev);
+  const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} />
-      <div
-        className="flex-1 flex flex-col min-h-screen transition-all duration-300"
-        style={{ marginLeft: sidebarWidth }}
-      >
-        <Header />
-        <main className="flex-1 p-6 lg:p-8 overflow-x-hidden">
+    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+      <Sidebar 
+        collapsed={collapsed} 
+        onToggle={toggleSidebar}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={closeMobileMenu}
+      />
+      
+      <div className="flex-1 flex flex-col min-h-screen transition-all duration-300">
+        <Header onOpenMobileMenu={toggleMobileMenu} />
+        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-x-hidden">
           {children}
         </main>
         
         {/* Floating Internal Chat */}
         <InternalChat />
       </div>
+
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={closeMobileMenu}
+        />
+      )}
     </div>
   );
 };

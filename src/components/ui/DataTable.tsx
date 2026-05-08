@@ -202,8 +202,8 @@ export const DataTable: React.FC<DataTableProps> = ({
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full table-dense">
+      <div className="overflow-x-auto w-full">
+        <table className="min-w-full whitespace-nowrap table-dense">
           <thead>
             <tr>
               {selectable && (

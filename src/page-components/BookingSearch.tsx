@@ -258,9 +258,9 @@ function BookingSearchLogic() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-[26px] font-bold text-slate-900 tracking-tight">Tìm kiếm đặt phòng</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Tìm kiếm đặt phòng</h1>
           <p className="text-slate-500 text-sm mt-1">Dữ liệu Real-time • Unified Model</p>
         </div>
       </div>
@@ -288,8 +288,8 @@ function BookingSearchLogic() {
       />
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={isEditing ? "Cập nhật" : "Tạo mới"} size="lg">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="p-0 md:p-2 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="col-span-2">
               <label className="label-style">Họ tên khách *</label>
               <input required value={form.ho_ten_khach} onChange={e => setForm({...form, ho_ten_khach: e.target.value})} className="input-field w-full" />

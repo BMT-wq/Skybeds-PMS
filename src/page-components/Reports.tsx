@@ -248,18 +248,20 @@ export const Reports: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Báo cáo & Phân tích</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900">Báo cáo & Phân tích</h1>
           <p className="text-slate-500 text-sm mt-1">Tổng hợp dữ liệu vận hành và tài chính khách sạn</p>
         </div>
-        <div className="flex items-center gap-3">
-          <input 
-            type="month" 
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="input-field shadow-sm bg-white"
-          />
+        <div className="flex flex-wrap gap-3 items-center w-full md:w-auto">
+          <div className="flex-1 md:flex-initial">
+            <input 
+              type="month" 
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="input-field shadow-sm bg-white"
+            />
+          </div>
           <button
             onClick={handleExport}
             className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm"
@@ -271,7 +273,7 @@ export const Reports: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard 
           icon={DollarSign}  
           label="Tổng doanh thu" 

@@ -14,10 +14,10 @@ interface ModalProps {
 }
 
 const sizeMap = {
-  sm: 'max-w-sm',
-  md: 'max-w-md',
-  lg: 'max-w-lg',
-  xl: 'max-w-2xl',
+  sm: 'md:max-w-sm',
+  md: 'md:max-w-md',
+  lg: 'md:max-w-2xl',
+  xl: 'md:max-w-4xl',
 };
 
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 'md' }) => {
@@ -38,7 +38,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
@@ -47,22 +47,22 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
 
       {/* Panel */}
       <div
-        className={`relative w-full ${sizeMap[size]} bg-white rounded-2xl shadow-2xl z-10 flex flex-col max-h-[90vh]`}
+        className={`relative w-[95%] md:w-full ${sizeMap[size]} bg-white rounded-2xl shadow-2xl z-10 flex flex-col max-h-[90vh] md:max-h-[85vh]`}
         style={{ animation: 'modalIn 0.2s ease-out' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 flex-shrink-0">
-          <h2 className="text-base font-bold text-slate-900">{title}</h2>
+        <div className="flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-slate-100 flex-shrink-0">
+          <h2 className="text-sm md:text-base font-bold text-slate-900">{title}</h2>
           <button
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5 md:w-4 h-4" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="overflow-y-auto flex-1 px-6 py-5">
+        <div className="overflow-y-auto flex-1 px-4 md:px-6 py-4 md:py-5 max-h-[80vh]">
           {children}
         </div>
       </div>

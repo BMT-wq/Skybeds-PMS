@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Eye, Trash2 } from 'lucide-react';
+import { Eye, Trash2, Printer, Download, CheckCircle2 } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
@@ -64,6 +64,10 @@ export const Cashier: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [selectedReservationId, setSelectedReservationId] = useState<string>('');
+  
+  // Invoice Preview State
+  const [showInvoicePreview, setShowInvoicePreview] = useState(false);
+  const [activeInvoice, setActiveInvoice] = useState<Invoice | null>(null);
 
   // Map: ma_booking => reservation (dùng để join dữ liệu khi invoice thiếu trường)
   const [reservationsMap, setReservationsMap] = useState<Record<string, any>>({});
@@ -181,6 +185,11 @@ export const Cashier: React.FC = () => {
 
       await batch.commit();
 
+      // Show Invoice Preview instead of just alert
+      const finalInvoice = { ...invoicePayload, id: invoiceRef.id };
+      setActiveInvoice(finalInvoice);
+      setShowInvoicePreview(true);
+
       setModalOpen(false);
       resetForm();
     } catch (error) {
@@ -203,21 +212,12 @@ export const Cashier: React.FC = () => {
   };
 
   const handleView = (res: Invoice) => {
-    alert(
-      `THÔNG TIN HÓA ĐƠN:\n` +
-      `------------------------\n` +
-      `• Mã HĐ: ${res.ma_hd}\n` +
-      `• Khách hàng: ${res.ten_khach}\n` +
-      `• Phòng: ${res.so_phong}\n` +
-      `• Thời gian: ${res.ngay_den} đến ${res.ngay_di}\n` +
-      `• Tiền phòng: ${res.tien_phong?.toLocaleString('vi-VN')} ₫\n` +
-      `• Dịch vụ: ${res.tien_dich_vu?.toLocaleString('vi-VN')} ₫\n` +
-      (res.giam_tru ? `• Giảm trừ: -${res.giam_tru?.toLocaleString('vi-VN')} ₫\n` : '') +
-      (res.tien_coc ? `• Tiền cọc: -${res.tien_coc?.toLocaleString('vi-VN')} ₫\n` : '') +
-      `• Tổng cộng: ${res.tong_cong?.toLocaleString('vi-VN')} ₫\n` +
-      `• Hình thức: ${res.hinh_thuc_tt}\n` +
-      `• Trạng thái: ${res.trang_thai}`
-    );
+    setActiveInvoice(res);
+    setShowInvoicePreview(true);
+  };
+
+  const handlePrint = () => {
+    window.print();
   };
 
   const resetForm = () => {
@@ -292,9 +292,9 @@ export const Cashier: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-[26px] font-bold text-slate-900 tracking-tight">Thu ngân</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Thu ngân</h1>
           <p className="text-slate-500 text-sm mt-1">Xử lý thanh toán, xuất hóa đơn • Dữ liệu Real-time</p>
         </div>
       </div>
@@ -328,8 +328,8 @@ export const Cashier: React.FC = () => {
         title="Trả phòng & Xuất hóa đơn" 
         size="lg"
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="p-0 md:p-2 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Dropdown Chọn phòng (Chỉ hiển thị Checked-in) */}
             <div className="col-span-2">
               <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Chọn phòng cần Check-out *</label>
@@ -386,7 +386,7 @@ export const Cashier: React.FC = () => {
 
             <div className="col-span-2">
               <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Hình thức thanh toán</label>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                 {PAYMENT_METHODS.map(m => (
                   <button
                     key={m}
@@ -525,6 +525,129 @@ export const Cashier: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      {/* --- INVOICE PREVIEW MODAL --- */}
+      <Modal
+        isOpen={showInvoicePreview}
+        onClose={() => setShowInvoicePreview(false)}
+        title="Hóa đơn thanh toán"
+        size="lg"
+      >
+        {activeInvoice && (
+          <div className="space-y-6">
+            {/* Invoice Header (Printable) */}
+            <div id="printable-invoice" className="p-8 bg-white border border-slate-200 rounded-2xl shadow-sm print:border-none print:shadow-none print:p-0">
+              <div className="flex justify-between items-start border-b border-slate-100 pb-8 mb-8">
+                <div>
+                  <h2 className="text-3xl font-black text-[#4EB5C3] uppercase tracking-tighter mb-1">SKYBEDS HOTEL</h2>
+                  <p className="text-xs text-slate-500 font-medium">123 Street Name, Da Nang, Viet Nam</p>
+                  <p className="text-xs text-slate-500 font-medium">Hotline: +84 123 456 789</p>
+                </div>
+                <div className="text-right">
+                  <h3 className="text-xl font-bold text-slate-900 uppercase mb-1">HÓA ĐƠN</h3>
+                  <p className="text-sm font-mono font-bold text-[#4EB5C3]">{activeInvoice.ma_hd || activeInvoice.ma_hoa_don}</p>
+                  <p className="text-xs text-slate-400 mt-1">{activeInvoice.ngay_thanh_toan}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-8 mb-10">
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Thông tin khách hàng</p>
+                  <p className="text-sm font-bold text-slate-800">{activeInvoice.ten_khach || activeInvoice.ho_ten_khach}</p>
+                  <p className="text-xs text-slate-500 mt-1">Phòng: {activeInvoice.so_phong}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Thông tin lưu trú</p>
+                  <p className="text-xs text-slate-600">Ngày đến: {activeInvoice.ngay_den}</p>
+                  <p className="text-xs text-slate-600 mt-1">Ngày đi: {activeInvoice.ngay_di}</p>
+                </div>
+              </div>
+
+              <table className="w-full mb-8 text-sm">
+                <thead>
+                  <tr className="border-y border-slate-100">
+                    <th className="py-4 text-left font-bold text-slate-500 uppercase tracking-wider">Mô tả</th>
+                    <th className="py-4 text-right font-bold text-slate-500 uppercase tracking-wider">Thành tiền</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  <tr>
+                    <td className="py-4 text-slate-700">Tiền phòng (Lưu trú)</td>
+                    <td className="py-4 text-right font-medium text-slate-900">{Number(activeInvoice.tien_phong || 0).toLocaleString('vi-VN')} ₫</td>
+                  </tr>
+                  <tr>
+                    <td className="py-4 text-slate-700">Phụ thu & Dịch vụ</td>
+                    <td className="py-4 text-right font-medium text-slate-900">{Number(activeInvoice.tien_dich_vu || activeInvoice.phu_thu || 0).toLocaleString('vi-VN')} ₫</td>
+                  </tr>
+                  {activeInvoice.giam_tru && (
+                    <tr>
+                      <td className="py-4 text-slate-500 italic">Giảm trừ / Chiết khấu</td>
+                      <td className="py-4 text-right font-medium text-rose-500">-{Number(activeInvoice.giam_tru).toLocaleString('vi-VN')} ₫</td>
+                    </tr>
+                  )}
+                  {activeInvoice.tien_coc && (
+                    <tr>
+                      <td className="py-4 text-slate-500 italic">Tiền đặt cọc (Đã trừ)</td>
+                      <td className="py-4 text-right font-medium text-emerald-600">-{Number(activeInvoice.tien_coc).toLocaleString('vi-VN')} ₫</td>
+                    </tr>
+                  )}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-slate-900">
+                    <td className="py-6 text-base font-bold text-slate-900">TỔNG THANH TOÁN</td>
+                    <td className="py-6 text-2xl font-black text-[#4EB5C3] text-right">{Number(activeInvoice.tong_cong).toLocaleString('vi-VN')} ₫</td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div className="flex justify-between items-end">
+                <div className="text-[10px] text-slate-400 italic">
+                  * Hóa đơn này có giá trị xác nhận thanh toán.<br />
+                  Cảm ơn quý khách đã sử dụng dịch vụ của Skybeds Hotel!
+                </div>
+                <div className="text-center w-32">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase mb-12">Người lập phiếu</p>
+                  <p className="text-xs font-bold text-slate-800">Skybeds Staff</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Actions (Hidden when printing) */}
+            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 print:hidden">
+              <button
+                onClick={() => setShowInvoicePreview(false)}
+                className="px-5 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100 rounded-xl transition-colors"
+              >
+                Đóng
+              </button>
+              <button
+                onClick={handlePrint}
+                className="flex items-center gap-2 px-6 py-2 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-lg"
+              >
+                <Printer className="w-4 h-4" />
+                In hóa đơn
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <style jsx global>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          #printable-invoice, #printable-invoice * {
+            visibility: visible;
+          }
+          #printable-invoice {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+          }
+        }
+      `}</style>
     </div>
   );
 };

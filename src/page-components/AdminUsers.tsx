@@ -158,9 +158,11 @@ export const AdminUsers: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div>
-        <h1 className="text-[26px] font-bold text-slate-900 tracking-tight">Quản trị người dùng</h1>
-        <p className="text-slate-500 text-sm mt-1">Phân quyền, kiểm soát truy cập và bảo mật tài khoản hệ thống</p>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Quản trị người dùng</h1>
+          <p className="text-slate-500 text-sm mt-1">Phân quyền, kiểm soát truy cập và bảo mật tài khoản hệ thống</p>
+        </div>
       </div>
 
       <DataTable
@@ -221,8 +223,8 @@ export const AdminUsers: React.FC = () => {
         title={isEditing ? "Cập nhật nhân viên" : "Thêm nhân viên mới"} 
         size="lg"
       >
-        <form onSubmit={handleSubmit} className="p-2 space-y-5">
-          <div className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="p-0 md:p-2 space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             
             <div className="col-span-2 sm:col-span-1">
               <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Họ và tên *</label>

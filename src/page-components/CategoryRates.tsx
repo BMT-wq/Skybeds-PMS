@@ -169,9 +169,11 @@ export const CategoryRates: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div>
-        <h1 className="text-[26px] font-bold text-slate-900 tracking-tight">Danh mục & Giá</h1>
-        <p className="text-slate-500 text-sm mt-1">Quản lý các hạng phòng và cấu hình bảng giá tương ứng</p>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Danh mục & Giá</h1>
+          <p className="text-slate-500 text-sm mt-1">Quản lý các hạng phòng và cấu hình bảng giá tương ứng</p>
+        </div>
       </div>
 
       <DataTable
@@ -208,8 +210,8 @@ export const CategoryRates: React.FC = () => {
         title={form.id && data.some(d => d.id === form.id) ? "Cập nhật Hạng phòng" : "Thêm hạng phòng mới"} 
         size="lg"
       >
-        <form onSubmit={handleSubmit} className="p-2 space-y-5">
-          <div className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="p-0 md:p-2 space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             
             {/* Cột 1 */}
             <div className="space-y-4">

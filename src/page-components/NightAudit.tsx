@@ -192,9 +192,11 @@ export const NightAudit: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div>
-        <h1 className="text-[26px] font-bold text-slate-900 tracking-tight">Kiểm toán đêm</h1>
-        <p className="text-slate-500 text-sm mt-1">Báo cáo kiểm toán hàng đêm và công suất phòng</p>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Kiểm toán đêm</h1>
+          <p className="text-slate-500 text-sm mt-1">Báo cáo kiểm toán hàng đêm và công suất phòng</p>
+        </div>
       </div>
 
       <DataTable
@@ -237,7 +239,7 @@ export const NightAudit: React.FC = () => {
               {/* Thông tin chung */}
               <div>
                 <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-200 pb-2">Thông tin chung</h3>
-                <div className="grid grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
                     <label className="text-xs font-bold text-slate-500 mb-1.5 block">Ngày kiểm toán</label>
                     <input 
@@ -262,7 +264,7 @@ export const NightAudit: React.FC = () => {
               {/* Thống kê doanh thu & phòng */}
               <div>
                 <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-200 pb-2">Số liệu tự động</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                   <div className="col-span-2 sm:col-span-3">
                     <label className="text-xs font-bold text-slate-500 mb-1.5 block">Tổng Doanh Thu (VNĐ)</label>
                     <input 

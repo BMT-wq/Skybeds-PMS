@@ -32,7 +32,7 @@ const ArrivalsDrawer: React.FC<ArrivalsDrawerProps> = ({ open, onClose, arrivals
 
     {/* Drawer */}
     <div
-      className={`fixed inset-y-0 right-0 w-[400px] bg-white shadow-2xl z-50 flex flex-col
+      className={`fixed inset-y-0 right-0 w-full sm:w-[400px] bg-white shadow-2xl z-50 flex flex-col
         transform transition-transform duration-300
         ${open ? 'translate-x-0' : 'translate-x-full'}`}
     >
@@ -438,17 +438,17 @@ export const Reception: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-[26px] font-bold text-slate-900 tracking-tight">Lễ tân (Nhận/Trả phòng)</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Lễ tân (Nhận/Trả phòng)</h1>
           <p className="text-slate-500 text-sm mt-1">Unified Model (Reservations) • writeBatch Atomic</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
           {/* Arrivals Bell */}
           <button
             onClick={() => setDrawerOpen(true)}
-            className="relative flex items-center gap-2 px-4 py-2 bg-amber-50 border border-amber-200 text-amber-700 rounded-xl text-sm font-bold hover:bg-amber-100 transition-all"
+            className="relative flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-50 border border-amber-200 text-amber-700 rounded-xl text-sm font-bold hover:bg-amber-100 transition-all"
           >
             <BellRing className="w-4 h-4" />
             Khách đến hôm nay
@@ -507,15 +507,15 @@ export const Reception: React.FC = () => {
         />
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-lg font-bold text-slate-800">Sơ đồ phòng (Room Map)</h2>
-            <div className="flex gap-4 text-sm font-medium">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <h2 className="text-base md:text-lg font-bold text-slate-800">Sơ đồ phòng (Room Map)</h2>
+            <div className="flex flex-wrap gap-4 text-xs md:text-sm font-medium">
               <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-emerald-100 border border-emerald-300" /> Trống</div>
               <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-rose-100 border border-rose-300" /> Đang ở</div>
               <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-amber-100 border border-amber-300" /> Đang dọn</div>
             </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-3 md:gap-4">
             {allRooms.map(room => {
               // Tìm xem phòng này có khách đang Checked-in không
               const activeBooking = reservations.find(r => r.so_phong === room.so_phong && r.trang_thai_booking === 'Checked-in');
