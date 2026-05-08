@@ -35,11 +35,11 @@ export const setupMasterData = async (): Promise<void> => {
     { so_phong: '105', ma_loai_phong: 'STD', gia_phong: '500000', trang_thai_vat_ly: 'Available' },
     
     // Deluxe Rooms (201-205) - Khớp với mã loại phòng DLX
-    { so_phong: '201', ma_loai_phong: 'DLX', gia_phong: '500000', trang_thai_vat_ly: 'Available' },
-    { so_phong: '202', ma_loai_phong: 'DLX', gia_phong: '500000', trang_thai_vat_ly: 'Available' },
-    { so_phong: '203', ma_loai_phong: 'DLX', gia_phong: '500000', trang_thai_vat_ly: 'Available' },
-    { so_phong: '204', ma_loai_phong: 'DLX', gia_phong: '500000', trang_thai_vat_ly: 'Available' },
-    { so_phong: '205', ma_loai_phong: 'DLX', gia_phong: '500000', trang_thai_vat_ly: 'Available' },
+    { so_phong: '201', ma_loai_phong: 'DLX', gia_phong: '1000000', trang_thai_vat_ly: 'Available' },
+    { so_phong: '202', ma_loai_phong: 'DLX', gia_phong: '1000000', trang_thai_vat_ly: 'Available' },
+    { so_phong: '203', ma_loai_phong: 'DLX', gia_phong: '1000000', trang_thai_vat_ly: 'Available' },
+    { so_phong: '204', ma_loai_phong: 'DLX', gia_phong: '1000000', trang_thai_vat_ly: 'Available' },
+    { so_phong: '205', ma_loai_phong: 'DLX', gia_phong: '1000000', trang_thai_vat_ly: 'Available' },
     
     // Superior Rooms (301-305) - Khớp với mã loại phòng SUP
     { so_phong: '301', ma_loai_phong: 'SUP', gia_phong: '750000', trang_thai_vat_ly: 'Available' },
