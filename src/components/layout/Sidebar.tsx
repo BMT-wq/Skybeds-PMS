@@ -14,16 +14,16 @@ import { cn } from '../../lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
 const menuItems = [
-  { icon: LayoutDashboard, label: 'Bảng điều khiển', path: '/' },
-  { icon: Search,          label: 'Tìm kiếm đặt phòng', path: '/booking/search' },
-  { icon: UserCheck,       label: 'Lễ tân',              path: '/reception' },
-  { icon: Wallet,          label: 'Thu ngân',             path: '/cashier' },
-  { icon: Bed,             label: 'Buồng phòng',          path: '/housekeeping' },
-  { icon: Moon,            label: 'Kiểm toán đêm',        path: '/night-audit' },
-  { icon: BarChart3,       label: 'Dự báo công suất',     path: '/utilities/forecast' },
-  { icon: FileText,        label: 'Báo cáo',              path: '/reports' },
-  { icon: Settings,        label: 'Danh mục & Giá',       path: '/category/rates' },
-  { icon: Users,           label: 'Quản trị người dùng',  path: '/admin/users' },
+  { icon: LayoutDashboard, label: 'Bảng điều khiển', path: '/', roles: ['Admin', 'Lễ tân', 'Thu ngân', 'Buồng phòng', 'Kế toán'] },
+  { icon: Search,          label: 'Tìm kiếm đặt phòng', path: '/booking/search', roles: ['Admin', 'Lễ tân'] },
+  { icon: UserCheck,       label: 'Lễ tân',              path: '/reception', roles: ['Admin', 'Lễ tân'] },
+  { icon: Wallet,          label: 'Thu ngân',             path: '/cashier', roles: ['Admin', 'Thu ngân', 'Kế toán'] },
+  { icon: Bed,             label: 'Buồng phòng',          path: '/housekeeping', roles: ['Admin', 'Buồng phòng', 'Lễ tân'] },
+  { icon: Moon,            label: 'Kiểm toán đêm',        path: '/night-audit', roles: ['Admin', 'Lễ tân', 'Kế toán'] },
+  { icon: BarChart3,       label: 'Dự báo công suất',     path: '/utilities/forecast', roles: ['Admin', 'Lễ tân', 'Kế toán'] },
+  { icon: FileText,        label: 'Báo cáo',              path: '/reports', roles: ['Admin', 'Kế toán', 'Thu ngân', 'Lễ tân'] },
+  { icon: Settings,        label: 'Danh mục & Giá',       path: '/category/rates', roles: ['Admin'] },
+  { icon: Users,           label: 'Quản trị người dùng',  path: '/admin/users', roles: ['Admin'] },
 ];
 
 interface SidebarProps {
@@ -74,6 +74,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
       {/* Nav menu */}
       <nav className="flex-1 px-2 py-4 space-y-0.5 overflow-y-auto scrollbar-thin">
         {menuItems.map((item) => {
+          // Kiểm tra quyền truy cập (RBAC)
+          const userRole = user?.role || 'Admin'; // Mặc định cho trường hợp chưa load kịp user
+          if (!item.roles.includes(userRole) && userRole !== 'Admin') {
+            // Nếu không có quyền và không phải là Admin (trong trường hợp config lỗi), thì ẩn đi
+            return null;
+          }
+
           const isActive = pathname === item.path;
           return (
             <Link

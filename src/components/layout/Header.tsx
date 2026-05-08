@@ -13,12 +13,59 @@ export const Header: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  
+  // Notification states
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const [pendingHK, setPendingHK] = useState(0);
+  const [arrivals, setArrivals] = useState(0);
+
+  const totalNotifs = pendingHK + arrivals;
+
+  // Firebase Real-time listeners for Notifications
+  useEffect(() => {
+    let unsubHK = () => {};
+    let unsubRes = () => {};
+
+    import('firebase/firestore').then(({ collection, onSnapshot }) => {
+      import('@/lib/firebase').then(({ db }) => {
+        const today = new Date().toISOString().split('T')[0];
+        
+        // 1. Lắng nghe nhiệm vụ buồng phòng chờ xử lý
+        unsubHK = onSnapshot(collection(db, 'housekeeping_tasks'), (snap) => {
+          const count = snap.docs.filter(d => {
+             const data = d.data();
+             return data.trang_thai !== 'Hoàn thành' && data.status !== 'Hoàn thành';
+          }).length;
+          setPendingHK(count);
+        });
+
+        // 2. Lắng nghe khách đến hôm nay (Arrivals)
+        unsubRes = onSnapshot(collection(db, 'reservations'), (snap) => {
+          const count = snap.docs.filter(d => {
+             const data = d.data();
+             return (data.trang_thai_booking === 'Confirmed' || data.trang_thai_booking === 'Đã xác nhận') && 
+                    (data.ngay_den === today || data.checkIn === today || data.ngay_nhan_phong === today);
+          }).length;
+          setArrivals(count);
+        });
+      });
+    }).catch(console.error);
+
+    return () => {
+      unsubHK();
+      unsubRes();
+    };
+  }, []);
 
   // Đóng dropdown khi click ra ngoài
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotificationsOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClick);
@@ -57,10 +104,64 @@ export const Header: React.FC = () => {
       {/* Right actions */}
       <div className="flex items-center gap-2">
         {/* Bell */}
-        <button className="p-2.5 text-slate-500 hover:bg-slate-100 rounded-xl transition-colors relative">
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
-        </button>
+        <div className="relative" ref={notifRef}>
+          <button 
+            onClick={() => setNotificationsOpen(!notificationsOpen)}
+            className="p-2.5 text-slate-500 hover:bg-slate-100 rounded-xl transition-colors relative"
+          >
+            <Bell className="w-5 h-5" />
+            {totalNotifs > 0 && (
+              <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full border-2 border-white flex items-center justify-center animate-in zoom-in duration-300">
+                {totalNotifs}
+              </span>
+            )}
+          </button>
+
+          {/* Notifications Dropdown */}
+          {notificationsOpen && (
+            <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden animate-in slide-in-from-top-2 duration-200">
+              <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <p className="text-sm font-bold text-slate-900">Thông báo ({totalNotifs})</p>
+                <button onClick={() => setNotificationsOpen(false)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="max-h-80 overflow-y-auto">
+                {totalNotifs === 0 ? (
+                  <div className="p-6 text-center text-slate-500 text-sm">Không có thông báo mới</div>
+                ) : (
+                  <div className="py-2">
+                    {arrivals > 0 && (
+                      <div 
+                        onClick={() => { setNotificationsOpen(false); router.push('/reception'); }}
+                        className="px-4 py-3 hover:bg-blue-50 cursor-pointer transition-colors border-l-2 border-blue-500"
+                      >
+                        <p className="text-sm font-bold text-slate-900">Khách đến hôm nay</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Có {arrivals} khách hàng dự kiến nhận phòng trong hôm nay.</p>
+                      </div>
+                    )}
+                    {pendingHK > 0 && (
+                      <div 
+                        onClick={() => { setNotificationsOpen(false); router.push('/housekeeping'); }}
+                        className="px-4 py-3 hover:bg-amber-50 cursor-pointer transition-colors border-l-2 border-amber-500"
+                      >
+                        <p className="text-sm font-bold text-slate-900">Nhiệm vụ buồng phòng</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Có {pendingHK} yêu cầu dọn phòng đang chờ xử lý.</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+              {totalNotifs > 0 && (
+                <div className="p-2 border-t border-slate-100 bg-slate-50">
+                  <button onClick={() => setNotificationsOpen(false)} className="w-full py-2 text-xs font-semibold text-[#4EB5C3] hover:bg-[#4EB5C3]/10 rounded-lg transition-colors">
+                    Đánh dấu đã đọc
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Settings */}
         <button

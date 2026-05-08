@@ -10,6 +10,7 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Edit, Trash2, Eye, Edit3 } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
@@ -33,6 +34,9 @@ import {
 const STATUS_OPTIONS = ['Đã xác nhận', 'Checked-in', 'Checked-out', 'Pending', 'Canceled'];
 
 export const BookingSearch: React.FC = () => {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams?.get('q') || '';
+
   // --- States ---
   const [data, setData]       = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -126,19 +130,49 @@ export const BookingSearch: React.FC = () => {
   // Ràng buộc ngày
   const isDateValid = form.ngay_den && form.ngay_di && new Date(form.ngay_di) > new Date(form.ngay_den);
 
-  // Tự động tính tổng tiền dựa trên giá từ room_categories
+  // Tự động tính tổng tiền dựa trên giá từ room_categories (Hỗ trợ Giá cuối tuần & Giá lễ)
   useEffect(() => {
     if (isDateValid && form.ma_loai_phong && !isEditingTotal) {
       const start = new Date(form.ngay_den).getTime();
       const end = new Date(form.ngay_di).getTime();
-      const nights = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
       
-      // Lấy giá từ room_categories thay vì hardcode
-      const category = roomCategories.find(c => c.ma_loai_phong === form.ma_loai_phong);
-      const price = category ? Number(category.gia_mac_dinh) : 0;
+      const category: any = roomCategories.find(c => c.ma_loai_phong === form.ma_loai_phong);
+      if (!category) return;
       
-      const calculatedTotal = new Decimal(price).times(nights).toString();
-      setForm(prev => ({ ...prev, tong_tien: calculatedTotal }));
+      const basePrice = Number(category.gia_mac_dinh) || 0;
+      const weekendPrice = Number(category.weekendRate) || basePrice;
+      const peakPrice = Number(category.peakRate) || basePrice;
+
+      let total = new Decimal(0);
+      let currentDate = new Date(start);
+      
+      while (currentDate < new Date(end)) {
+        let nightPrice = basePrice;
+        
+        const dd = currentDate.getDate();
+        const mm = currentDate.getMonth() + 1;
+        const dateStr = `${dd}/${mm}`;
+        
+        // Cấu hình các ngày Lễ Tết (Peak days)
+        const holidays = ['1/1', '14/2', '8/3', '30/4', '1/5', '2/9', '24/12', '31/12'];
+        const dayOfWeek = currentDate.getDay(); // 0: Sun, 1: Mon, ..., 5: Fri, 6: Sat
+        
+        // Ưu tiên 1: Ngày Lễ
+        if (holidays.includes(dateStr)) {
+          nightPrice = peakPrice;
+        } 
+        // Ưu tiên 2: Cuối tuần (Thứ 6, Thứ 7)
+        else if (dayOfWeek === 5 || dayOfWeek === 6) { 
+          nightPrice = weekendPrice;
+        }
+        
+        total = total.plus(nightPrice);
+        
+        // Sang ngày tiếp theo
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+      
+      setForm(prev => ({ ...prev, tong_tien: total.toString() }));
     }
   }, [form.ngay_den, form.ngay_di, form.ma_loai_phong, isEditingTotal, isDateValid, roomCategories]);
 
@@ -299,6 +333,7 @@ export const BookingSearch: React.FC = () => {
         filterOptions={STATUS_OPTIONS}
         dateRangeKey="ngay_den"
         selectable={true}
+        initialSearch={initialQuery}
         onAdd={() => { resetForm(); setModalOpen(true); }}
         addLabel="Đặt phòng mới"
         actions={(row) => (

@@ -26,13 +26,13 @@ export const getDashboardStats = async (): Promise<DashboardStats> => {
       }
     });
 
-    // Lấy lượt khách và công suất từ reception
-    const receptionSnapshot = await getDocs(collection(db, 'reception'));
-    totalGuests = receptionSnapshot.size; // Đếm số document theo yêu cầu
+    // Lấy lượt khách và công suất từ reservations (thay vì reception)
+    const reservationsSnapshot = await getDocs(collection(db, 'reservations'));
+    totalGuests = reservationsSnapshot.size; // Đếm số document theo yêu cầu
 
-    receptionSnapshot.forEach(doc => {
+    reservationsSnapshot.forEach(doc => {
       const data = doc.data();
-      if (data.trang_thai === 'Đã nhận phòng') {
+      if (data.trang_thai === 'Đã nhận phòng' || data.trang_thai_booking === 'Checked-in') {
         occupiedRooms++;
       }
     });

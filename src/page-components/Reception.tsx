@@ -365,7 +365,7 @@ export const Reception: React.FC = () => {
   useEffect(() => {
     const q = query(collection(db, 'rooms'));
     const unsub = onSnapshot(q, snap => {
-      const rooms = snap.docs.map(d => d.data() as Room);
+      const rooms = snap.docs.map(d => ({ id: d.id, ...d.data() } as Room & {id: string}));
       setAllRooms(rooms.sort((a, b) => a.so_phong.localeCompare(b.so_phong)));
     }, err => console.error('Rooms error:', err));
     return unsub;
@@ -517,25 +517,43 @@ export const Reception: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
             {allRooms.map(room => {
+              // Tìm xem phòng này có khách đang Checked-in không
+              const activeBooking = reservations.find(r => r.so_phong === room.so_phong && r.trang_thai_booking === 'Checked-in');
+              
+              // Tự động gỡ lỗi "bóng ma" (Ghost status): Nếu DB là Occupied nhưng ko có booking nào Checked-in
+              let displayStatus = room.trang_thai_vat_ly;
+              if (displayStatus === 'Occupied' && !activeBooking) {
+                displayStatus = 'Dirty'; // Trả phòng rồi nhưng DB kẹt trạng thái -> Ép về Dirty trên UI
+              } else if (activeBooking && displayStatus !== 'Occupied') {
+                displayStatus = 'Occupied'; // Đã nhận phòng nhưng DB kẹt -> Ép về Occupied
+              }
+
               let cls = 'bg-slate-100 border-slate-300 text-slate-700';
-              if (room.trang_thai_vat_ly === 'Available') cls = 'bg-green-100 border-green-500 text-green-800 hover:bg-green-200 cursor-pointer shadow-sm';
-              else if (room.trang_thai_vat_ly === 'Occupied') cls = 'bg-red-100 border-red-500 text-red-800 shadow-sm';
-              else if (['Dirty', 'Cleaning'].includes(room.trang_thai_vat_ly)) cls = 'bg-yellow-100 border-yellow-500 text-yellow-800 shadow-sm';
+              if (displayStatus === 'Available') cls = 'bg-green-100 border-green-500 text-green-800 hover:bg-green-200 cursor-pointer shadow-sm';
+              else if (displayStatus === 'Occupied') cls = 'bg-red-100 border-red-500 text-red-800 shadow-sm';
+              else if (['Dirty', 'Cleaning'].includes(displayStatus)) cls = 'bg-yellow-100 border-yellow-500 text-yellow-800 shadow-sm';
+              
               return (
                 <div
                   key={room.so_phong}
                   onClick={() => {
-                    if (room.trang_thai_vat_ly === 'Available') {
+                    if (displayStatus === 'Available') {
                       setForm(p => ({ ...emptyForm(), so_phong: room.so_phong, ma_loai_phong: room.ma_loai_phong }));
                       setIsWalkIn(true);
                       setModalOpen(true);
                     }
                   }}
-                  className={`border rounded-xl p-4 flex flex-col items-center justify-center transition-all aspect-square hover:scale-105 active:scale-95 ${cls}`}
+                  className={`border rounded-xl p-4 flex flex-col items-center justify-center transition-all aspect-square hover:scale-105 active:scale-95 ${cls} ${displayStatus !== 'Available' ? 'cursor-default opacity-90' : ''}`}
                 >
                   <span className="text-2xl font-black mb-1">{room.so_phong}</span>
-                  <span className="text-[10px] font-bold opacity-80 uppercase tracking-widest">{room.ma_loai_phong}</span>
-                  <span className="text-[10px] mt-2 font-semibold bg-white/60 px-2.5 py-0.5 rounded-full">{room.trang_thai_vat_ly}</span>
+                  {activeBooking ? (
+                    <span className="text-[11px] font-bold opacity-90 text-center truncate w-full px-1">
+                      {activeBooking.ho_ten_khach.split(' ').slice(-2).join(' ')}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold opacity-80 uppercase tracking-widest">{room.ma_loai_phong}</span>
+                  )}
+                  <span className="text-[10px] mt-2 font-semibold bg-white/60 px-2.5 py-0.5 rounded-full">{displayStatus}</span>
                 </div>
               );
             })}

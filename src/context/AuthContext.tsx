@@ -50,25 +50,56 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /**
-   * Đăng nhập: gọi API /api/auth/login
+   * Đăng nhập: truy vấn trực tiếp vào Firebase collection 'users'
    */
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
+      // Import Firebase tools internally or use the db already available
+      const { collection, query, where, getDocs } = await import('firebase/firestore');
+      const { db } = await import('@/lib/firebase');
 
-      if (data.success && data.user) {
-        setUser(data.user);
-        localStorage.setItem('skybeds_user', JSON.stringify(data.user));
-        return { success: true };
+      const q = query(collection(db, 'users'), where('email', '==', email));
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+        // Fallback for hardcoded admin demo
+        if (email === 'admin@skybeds.com' && password === 'admin123') {
+          const defaultAdmin: User = { id: 'ADMIN_001', email, fullName: 'Super Admin', role: 'Admin' };
+          setUser(defaultAdmin);
+          localStorage.setItem('skybeds_user', JSON.stringify(defaultAdmin));
+          return { success: true };
+        }
+        return { success: false, error: 'Email không tồn tại trong hệ thống.' };
       }
-      return { success: false, error: data.error || 'Đăng nhập thất bại.' };
-    } catch {
-      return { success: false, error: 'Lỗi kết nối máy chủ.' };
+
+      // Check user document
+      const userDoc = querySnapshot.docs[0];
+      const userData = userDoc.data();
+
+      if (userData.status === 'Tạm khóa' || userData.status === 'Không hoạt động') {
+        return { success: false, error: 'Tài khoản của bạn đã bị khóa.' };
+      }
+
+      if (userData.password !== password) {
+        return { success: false, error: 'Mật khẩu không chính xác.' };
+      }
+
+      // Success
+      const loggedInUser: User = {
+        id: userDoc.id,
+        email: userData.email,
+        fullName: userData.fullName,
+        role: userData.role,
+        department: userData.department
+      };
+
+      setUser(loggedInUser);
+      localStorage.setItem('skybeds_user', JSON.stringify(loggedInUser));
+      return { success: true };
+      
+    } catch (err) {
+      console.error("Login error:", err);
+      return { success: false, error: 'Lỗi kết nối Firebase.' };
     }
   }, []);
 

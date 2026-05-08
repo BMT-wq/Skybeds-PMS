@@ -21,10 +21,12 @@ interface DataTableProps {
   filterOptions?: string[];       // Các option của filter dropdown
   dateRangeKey?: string;          // Field dùng để filter theo khoảng thời gian (VD: "ngay_den")
   selectable?: boolean;           // Hiển thị cột checkbox
+  initialSearch?: string;         // Giá trị tìm kiếm ban đầu từ URL
   pageSize?: number;
   onAdd?: () => void;
   addLabel?: string;
   actions?: (row: any) => React.ReactNode;
+  toolbarChildren?: React.ReactNode;
 }
 
 export const DataTable: React.FC<DataTableProps> = ({
@@ -37,17 +39,26 @@ export const DataTable: React.FC<DataTableProps> = ({
   filterOptions = [],
   dateRangeKey,
   selectable = false,
+  initialSearch = '',
   pageSize = 10,
   onAdd,
   addLabel = 'Thêm mới',
   actions,
+  toolbarChildren,
 }) => {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [filterValue, setFilterValue] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  // Sync initialSearch if it changes
+  React.useEffect(() => {
+    if (initialSearch) {
+      setSearch(initialSearch);
+    }
+  }, [initialSearch]);
 
   // Lọc dữ liệu realtime theo search và filter
   const filtered = useMemo(() => {
@@ -109,16 +120,18 @@ export const DataTable: React.FC<DataTableProps> = ({
       <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex flex-1 gap-3 items-center flex-wrap">
           {/* Search */}
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Tìm kiếm..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500/40 transition-all"
-            />
-          </div>
+          {searchKeys && searchKeys.length > 0 && (
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Tìm kiếm..."
+                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500/40 transition-all"
+              />
+            </div>
+          )}
 
           {/* Filter Dropdown */}
           {filterKey && filterOptions.length > 0 && (
@@ -154,6 +167,9 @@ export const DataTable: React.FC<DataTableProps> = ({
               />
             </div>
           )}
+
+          {/* Custom Toolbar Elements */}
+          {toolbarChildren}
 
           {/* Nút Xóa bộ lọc */}
           {(search || filterValue || startDate || endDate) && (

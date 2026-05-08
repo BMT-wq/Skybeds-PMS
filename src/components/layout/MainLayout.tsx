@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { InternalChat } from '../ui/InternalChat';
 
 const AUTH_PAGES = ['/login', '/register'];
 
@@ -36,6 +37,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         <main className="flex-1 p-6 lg:p-8 overflow-x-hidden">
           {children}
         </main>
+        
+        {/* Floating Internal Chat */}
+        <InternalChat />
       </div>
     </div>
   );

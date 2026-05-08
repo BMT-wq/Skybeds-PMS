@@ -1,16 +1,18 @@
 'use client';
 // src/page-components/Housekeeping.tsx – Buồng phòng
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Eye, Edit, Trash2, CheckCircle } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, orderBy, where, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 const STATUS_OPTIONS = ['Chờ xử lý', 'Đang thực hiện', 'Hoàn thành'];
 const PRIORITY_OPTIONS = ['Thường', 'Cao', 'Khẩn cấp'];
+const STAFF_LIST = ['Nguyễn Văn A', 'Trần Thị B', 'Lê Văn C'];
+const TASK_OPTIONS = ['Dọn phòng trống (Checkout)', 'Dọn phòng khách đang ở (Make up)', 'Bổ sung Minibar', 'Xử lý sự cố kỹ thuật'];
 
 const getStatusVariant = (status: string) => {
   switch (status) {
@@ -32,7 +34,7 @@ const getPriorityVariant = (priority: string) => {
 
 const COLUMNS = [
   { key: 'displayId', label: 'Mã' },
-  { key: 'room', label: 'Phòng' },
+  { key: 'room', label: 'Phòng', render: (v: string) => <span className="font-bold text-[#4EB5C3]">{v}</span> },
   { key: 'task', label: 'Công việc' },
   { key: 'assignedTo', label: 'Nhân viên' },
   { key: 'priority', label: 'Độ ưu tiên', render: (v: string) => <Badge label={v} variant={getPriorityVariant(v)} /> },
@@ -42,13 +44,27 @@ const COLUMNS = [
 
 export const Housekeeping: React.FC = () => {
   const [data, setData] = useState<any[]>([]);
+  const [rooms, setRooms] = useState<any[]>([]);
+  const [reservations, setReservations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view'>('create');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  // State cho bộ lọc tùy chỉnh
+  const todayString = new Date().toLocaleDateString('sv').slice(0, 10); // YYYY-MM-DD in local time
+  const [filterDate, setFilterDate] = useState<string>(todayString);
+  const [filterStaff, setFilterStaff] = useState<string>('');
+
   const initialForm = { room: '', task: '', assignedTo: '', priority: 'Thường', status: 'Chờ xử lý', notes: '' };
   const [form, setForm] = useState(initialForm);
+
+  // Logic UI Thông minh: Tự động đổi Priority khi Task thay đổi
+  useEffect(() => {
+    if (form.task === 'Dọn phòng trống (Checkout)') {
+      setForm(prev => ({ ...prev, priority: 'Cao' }));
+    }
+  }, [form.task]);
 
   // Lắng nghe dữ liệu realtime từ Firebase
   useEffect(() => {
@@ -57,17 +73,26 @@ export const Housekeeping: React.FC = () => {
       const tasks = snapshot.docs.map((docSnap, index) => {
         const docData = docSnap.data();
         let requestedAtStr = '';
+        let dateStr = '';
+        
         if (docData.requestedAt instanceof Timestamp) {
-          requestedAtStr = docData.requestedAt.toDate().toLocaleString('vi-VN');
-        } else {
-          requestedAtStr = docData.requestedAt || '';
+          const d = docData.requestedAt.toDate();
+          requestedAtStr = d.toLocaleString('vi-VN');
+          dateStr = d.toLocaleDateString('sv').slice(0, 10); // Lấy định dạng YYYY-MM-DD
+        } else if (docData.requestedAt) {
+          requestedAtStr = docData.requestedAt;
+          const d = new Date(docData.requestedAt);
+          if (!isNaN(d.getTime())) {
+            dateStr = d.toLocaleDateString('sv').slice(0, 10);
+          }
         }
         
         return {
           id: docSnap.id,
           displayId: `HK${String(index + 1).padStart(3, '0')}`,
           ...docData,
-          requestedAtStr
+          requestedAtStr,
+          dateStr
         };
       });
       setData(tasks);
@@ -77,7 +102,21 @@ export const Housekeeping: React.FC = () => {
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    const qRooms = query(collection(db, 'rooms'));
+    const unsubRooms = onSnapshot(qRooms, snap => {
+      setRooms(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    });
+
+    const qReservations = query(collection(db, 'reservations'), where('trang_thai_booking', '==', 'Checked-in'));
+    const unsubReservations = onSnapshot(qReservations, snap => {
+      setReservations(snap.docs.map(doc => doc.data()));
+    });
+
+    return () => {
+      unsubscribe();
+      unsubRooms();
+      unsubReservations();
+    };
   }, []);
 
   const openModal = (mode: 'create' | 'edit' | 'view', row?: any) => {
@@ -106,6 +145,15 @@ export const Housekeeping: React.FC = () => {
         status: 'Hoàn thành',
         completedAt: Timestamp.now()
       });
+
+      // Tự động chuyển phòng về Available nếu không có khách Checked-in
+      const roomDoc = rooms.find(r => r.so_phong === row.room);
+      if (roomDoc && roomDoc.id) {
+        const activeBooking = reservations.find(r => r.so_phong === row.room);
+        if (!activeBooking) {
+          await updateDoc(doc(db, 'rooms', roomDoc.id), { trang_thai_vat_ly: 'Available' });
+        }
+      }
     } catch (error) {
       console.error("Error updating status:", error);
     }
@@ -144,70 +192,161 @@ export const Housekeeping: React.FC = () => {
     }
   };
 
+  // Áp dụng bộ lọc tùy chỉnh
+  const filteredData = useMemo(() => {
+    return data.filter(item => {
+      if (filterDate && item.dateStr !== filterDate) return false;
+      if (filterStaff && item.assignedTo !== filterStaff) return false;
+      return true;
+    });
+  }, [data, filterDate, filterStaff]);
+
+  // Lấy các phòng đang Dirty hoặc Occupied (Đã xử lý Ghost Status)
+  const computedRooms = useMemo(() => {
+    return rooms.map(room => {
+      let displayStatus = room.trang_thai_vat_ly;
+      const activeBooking = reservations.find(r => r.so_phong === room.so_phong);
+      
+      if (displayStatus === 'Occupied' && !activeBooking) {
+        displayStatus = 'Dirty';
+      } else if (activeBooking && displayStatus !== 'Occupied') {
+        displayStatus = 'Occupied';
+      }
+      return { ...room, computedStatus: displayStatus };
+    });
+  }, [rooms, reservations]);
+
+  const availableRooms = computedRooms.filter(r => ['Dirty', 'Occupied'].includes(r.computedStatus));
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-500">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Buồng phòng</h1>
+        <h1 className="text-[26px] font-bold text-slate-900 tracking-tight">Buồng phòng</h1>
         <p className="text-slate-500 text-sm mt-1">Quản lý vệ sinh, bảo trì và các yêu cầu buồng phòng</p>
       </div>
 
       <DataTable
         title="Danh sách nhiệm vụ"
         columns={COLUMNS}
-        data={data}
+        data={filteredData}
         loading={loading}
         searchKeys={['room', 'assignedTo', 'task', 'displayId']}
         filterKey="status"
         filterOptions={STATUS_OPTIONS}
         onAdd={() => openModal('create')}
         addLabel="Tạo nhiệm vụ"
-        actions={(row) => (
+        toolbarChildren={
           <>
-            <button onClick={() => openModal('view', row)} className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg" title="Xem chi tiết">
-              <Eye className="w-4 h-4" />
-            </button>
-            <button onClick={() => openModal('edit', row)} className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg" title="Chỉnh sửa">
-              <Edit className="w-4 h-4" />
-            </button>
-            <button onClick={() => handleDelete(row.id)} className="p-1.5 hover:bg-red-50 text-red-500 rounded-lg" title="Xóa">
-              <Trash2 className="w-4 h-4" />
-            </button>
-            {row.status !== 'Hoàn thành' && (
-              <button onClick={() => handleComplete(row)} className="p-1.5 hover:bg-green-50 text-green-500 rounded-lg" title="Đánh dấu hoàn thành">
-                <CheckCircle className="w-4 h-4" />
+            <div className="flex items-center gap-2">
+              <input 
+                type="date" 
+                value={filterDate}
+                onChange={e => setFilterDate(e.target.value)}
+                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#4EB5C3]/20 text-slate-600"
+                title="Lọc theo ngày"
+              />
+            </div>
+            <select
+              value={filterStaff}
+              onChange={e => setFilterStaff(e.target.value)}
+              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#4EB5C3]/20 text-slate-600"
+              title="Lọc theo nhân viên"
+            >
+              <option value="">Tất cả nhân viên</option>
+              {STAFF_LIST.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+            {(filterDate || filterStaff) && (
+              <button
+                onClick={() => { setFilterDate(''); setFilterStaff(''); }}
+                className="text-xs font-semibold text-slate-400 hover:text-slate-600 underline underline-offset-2 ml-1"
+              >
+                Bỏ lọc
               </button>
             )}
           </>
+        }
+        actions={(row) => (
+          <div className="flex items-center gap-1">
+            <button onClick={() => openModal('view', row)} className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg transition-colors" title="Xem chi tiết">
+              <Eye className="w-4 h-4" />
+            </button>
+            <button onClick={() => openModal('edit', row)} className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg transition-colors" title="Chỉnh sửa">
+              <Edit className="w-4 h-4" />
+            </button>
+            <button onClick={() => handleDelete(row.id)} className="p-1.5 hover:bg-red-50 text-red-500 rounded-lg transition-colors" title="Xóa">
+              <Trash2 className="w-4 h-4" />
+            </button>
+            {row.status !== 'Hoàn thành' && (
+              <button onClick={() => handleComplete(row)} className="p-1.5 hover:bg-green-50 text-green-500 rounded-lg transition-colors" title="Đánh dấu hoàn thành">
+                <CheckCircle className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         )}
       />
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={modalMode === 'create' ? 'Tạo nhiệm vụ buồng phòng' : modalMode === 'edit' ? 'Chỉnh sửa nhiệm vụ' : 'Chi tiết nhiệm vụ'}>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs font-semibold text-slate-600 mb-1.5 block">Phòng *</label>
-              <input required disabled={modalMode === 'view'} value={form.room} onChange={e => setForm({...form, room: e.target.value})} placeholder="VD: 101" className="input-field w-full" />
+            <div className="col-span-2 sm:col-span-1">
+              <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Phòng *</label>
+              <select 
+                required 
+                disabled={modalMode === 'view'} 
+                value={form.room} 
+                onChange={e => setForm({...form, room: e.target.value})} 
+                className="input-field w-full font-bold text-[#4EB5C3]"
+              >
+                <option value="">-- Chọn phòng --</option>
+                {/* Khi ở chế độ edit/view, vẫn hiển thị option cũ nếu phòng đó không còn trong danh sách */}
+                {form.room && !availableRooms.find(r => r.so_phong === form.room) && (
+                  <option value={form.room}>Phòng {form.room}</option>
+                )}
+                {availableRooms.map(r => (
+                  <option key={r.so_phong} value={r.so_phong}>
+                    Phòng {r.so_phong} — {r.computedStatus}
+                  </option>
+                ))}
+              </select>
             </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-600 mb-1.5 block">Nhân viên phụ trách *</label>
-              <input required disabled={modalMode === 'view'} value={form.assignedTo} onChange={e => setForm({...form, assignedTo: e.target.value})} placeholder="Tên nhân viên" className="input-field w-full" />
+            <div className="col-span-2 sm:col-span-1">
+              <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Nhân viên phụ trách *</label>
+              <select 
+                required 
+                disabled={modalMode === 'view'} 
+                value={form.assignedTo} 
+                onChange={e => setForm({...form, assignedTo: e.target.value})} 
+                className="input-field w-full"
+              >
+                <option value="">-- Chọn nhân viên --</option>
+                {STAFF_LIST.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
             </div>
           </div>
           
           <div>
-            <label className="text-xs font-semibold text-slate-600 mb-1.5 block">Công việc *</label>
-            <input required disabled={modalMode === 'view'} value={form.task} onChange={e => setForm({...form, task: e.target.value})} placeholder="Dọn phòng hàng ngày" className="input-field w-full" />
+            <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Công việc *</label>
+            <select 
+              required 
+              disabled={modalMode === 'view'} 
+              value={form.task} 
+              onChange={e => setForm({...form, task: e.target.value})} 
+              className="input-field w-full"
+            >
+              <option value="">-- Chọn loại công việc --</option>
+              {TASK_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs font-semibold text-slate-600 mb-1.5 block">Độ ưu tiên</label>
-              <select disabled={modalMode === 'view'} value={form.priority} onChange={e => setForm({...form, priority: e.target.value})} className="input-field w-full">
+            <div className="col-span-2 sm:col-span-1">
+              <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Độ ưu tiên</label>
+              <select disabled={modalMode === 'view'} value={form.priority} onChange={e => setForm({...form, priority: e.target.value})} className="input-field w-full font-semibold">
                 {PRIORITY_OPTIONS.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
             </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-600 mb-1.5 block">Trạng thái</label>
+            <div className="col-span-2 sm:col-span-1">
+              <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Trạng thái</label>
               <select disabled={modalMode === 'view'} value={form.status} onChange={e => setForm({...form, status: e.target.value})} className="input-field w-full">
                 {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -215,17 +354,17 @@ export const Housekeeping: React.FC = () => {
           </div>
           
           <div>
-            <label className="text-xs font-semibold text-slate-600 mb-1.5 block">Ghi chú</label>
-            <textarea disabled={modalMode === 'view'} value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} rows={3} className="input-field resize-none w-full" placeholder="Ghi chú thêm..." />
+            <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Ghi chú</label>
+            <textarea disabled={modalMode === 'view'} value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} rows={3} className="input-field resize-none w-full" placeholder="Ghi chú thêm (VD: Khách yêu cầu dọn trước 10h sáng)..." />
           </div>
           
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
             {modalMode === 'view' ? (
-              <button type="button" onClick={() => setModalOpen(false)} className="px-5 py-2 text-sm bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 font-semibold">Đóng</button>
+              <button type="button" onClick={() => setModalOpen(false)} className="px-5 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100 rounded-xl transition-colors">Đóng</button>
             ) : (
               <>
-                <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 text-sm border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600">Hủy</button>
-                <button type="submit" className="px-5 py-2 text-sm bg-[#4EB5C3] text-white rounded-lg hover:bg-[#3da4b2] font-semibold">Lưu</button>
+                <button type="button" onClick={() => setModalOpen(false)} className="px-5 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100 rounded-xl transition-colors">Hủy</button>
+                <button type="submit" className="px-6 py-2 bg-[#4EB5C3] text-white rounded-xl text-sm font-bold hover:bg-[#3da4b2] transition-all shadow-lg shadow-cyan-500/20">Lưu nhiệm vụ</button>
               </>
             )}
           </div>
