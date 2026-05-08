@@ -579,18 +579,18 @@ export const Cashier: React.FC = () => {
                     <td className="py-4 text-slate-700">Phụ thu & Dịch vụ</td>
                     <td className="py-4 text-right font-medium text-slate-900">{Number(activeInvoice.tien_dich_vu || activeInvoice.phu_thu || 0).toLocaleString('vi-VN')} ₫</td>
                   </tr>
-                  {activeInvoice.giam_tru && (
+                  {activeInvoice.giam_tru ? (
                     <tr>
                       <td className="py-4 text-slate-500 italic">Giảm trừ / Chiết khấu</td>
                       <td className="py-4 text-right font-medium text-rose-500">-{Number(activeInvoice.giam_tru).toLocaleString('vi-VN')} ₫</td>
                     </tr>
-                  )}
-                  {activeInvoice.tien_coc && (
+                  ) : null}
+                  {activeInvoice.tien_coc ? (
                     <tr>
                       <td className="py-4 text-slate-500 italic">Tiền đặt cọc (Đã trừ)</td>
                       <td className="py-4 text-right font-medium text-emerald-600">-{Number(activeInvoice.tien_coc).toLocaleString('vi-VN')} ₫</td>
                     </tr>
-                  )}
+                  ) : null}
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-slate-900">
