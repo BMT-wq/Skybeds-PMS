@@ -74,6 +74,7 @@ export interface Reservation {
 
 // --- Kiểu dữ liệu cho module Phòng (Rooms) ---
 export interface Room {
+  id?: string;
   so_phong: string;
   ma_loai_phong: string;
   gia_phong: string; // string (Decimal)

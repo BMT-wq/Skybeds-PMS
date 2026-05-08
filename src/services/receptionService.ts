@@ -8,7 +8,7 @@ import { Reservation, Room } from '@/types';
 export const getAllRooms = async (): Promise<Room[]> => {
   const q = query(collection(db, 'rooms'));
   const snapshot = await getDocs(q);
-  return snapshot.docs.map(doc => doc.data() as Room);
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Room));
 };
 
 /**
@@ -94,10 +94,20 @@ export const processCheckIn = async (guestData: Reservation, isWalkIn: boolean =
   }
 
   // ĐỒNG THỜI: Đổi trạng thái phòng thành 'Occupied'
-  const roomRef = doc(db, 'rooms', guestData.so_phong);
-  batch.update(roomRef, {
-    trang_thai_vat_ly: 'Occupied'
-  });
+  // FIX: Tìm ID tài liệu thực tế của phòng dựa trên so_phong
+  const roomQuery = query(collection(db, 'rooms'), where('so_phong', '==', guestData.so_phong));
+  const roomSnapshot = await getDocs(roomQuery);
+  
+  if (!roomSnapshot.empty) {
+    const roomDocId = roomSnapshot.docs[0].id;
+    const roomRef = doc(db, 'rooms', roomDocId);
+    batch.update(roomRef, {
+      trang_thai_vat_ly: 'Occupied'
+    });
+  } else {
+    // Nếu không tìm thấy phòng, ta có thể log lỗi hoặc bỏ qua tùy nghiệp vụ
+    console.warn(`Không tìm thấy tài liệu phòng cho số phòng: ${guestData.so_phong}`);
+  }
 
   // Thực thi Batch
   await batch.commit();

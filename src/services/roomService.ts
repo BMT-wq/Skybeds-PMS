@@ -16,6 +16,7 @@ export const setupMasterData = async (): Promise<void> => {
     { ma_loai_phong: 'STD', ten_loai_phong: 'Standard', gia_mac_dinh: '500000', mieu_ta: 'Phòng tiêu chuẩn' },
     { ma_loai_phong: 'DLX', ten_loai_phong: 'Deluxe', gia_mac_dinh: '1000000', mieu_ta: 'Phòng cao cấp' },
     { ma_loai_phong: 'SUP', ten_loai_phong: 'Superior', gia_mac_dinh: '750000', mieu_ta: 'Phòng thượng hạng' },
+    { ma_loai_phong: 'SUT', ten_loai_phong: 'Suite', gia_mac_dinh: '2000000', mieu_ta: 'Phòng Suite cao cấp' },
   ];
 
   mockCategories.forEach(cat => {
@@ -45,7 +46,14 @@ export const setupMasterData = async (): Promise<void> => {
     { so_phong: '302', ma_loai_phong: 'SUP', gia_phong: '750000', trang_thai_vat_ly: 'Available' },
     { so_phong: '303', ma_loai_phong: 'SUP', gia_phong: '750000', trang_thai_vat_ly: 'Available' },
     { so_phong: '304', ma_loai_phong: 'SUP', gia_phong: '750000', trang_thai_vat_ly: 'Available' },
-    { so_phong: '305', ma_loai_phong: 'SUP', gia_phong: '750000', trang_thai_vat_ly: 'Available' }
+    { so_phong: '305', ma_loai_phong: 'SUP', gia_phong: '750000', trang_thai_vat_ly: 'Available' },
+
+    // Suite Rooms (401-405) - Khớp với mã loại phòng SUT
+    { so_phong: '401', ma_loai_phong: 'SUT', gia_phong: '2000000', trang_thai_vat_ly: 'Available' },
+    { so_phong: '402', ma_loai_phong: 'SUT', gia_phong: '2000000', trang_thai_vat_ly: 'Available' },
+    { so_phong: '403', ma_loai_phong: 'SUT', gia_phong: '2000000', trang_thai_vat_ly: 'Available' },
+    { so_phong: '404', ma_loai_phong: 'SUT', gia_phong: '2000000', trang_thai_vat_ly: 'Available' },
+    { so_phong: '405', ma_loai_phong: 'SUT', gia_phong: '2000000', trang_thai_vat_ly: 'Available' }
   ];
 
   mockRooms.forEach(room => {
