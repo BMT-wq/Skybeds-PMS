@@ -2,12 +2,13 @@
 // src/page-components/Housekeeping.tsx – Buồng phòng
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Eye, Edit, Trash2, CheckCircle } from 'lucide-react';
+import { Eye, Edit, Trash2, CheckCircle, BellRing } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, orderBy, where, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { useAuth } from '@/context/AuthContext';
 
 const STATUS_OPTIONS = ['Chờ xử lý', 'Đang thực hiện', 'Hoàn thành'];
 const PRIORITY_OPTIONS = ['Thường', 'Cao', 'Khẩn cấp'];
@@ -55,6 +56,11 @@ export const Housekeeping: React.FC = () => {
   const todayString = new Date().toLocaleDateString('sv').slice(0, 10); // YYYY-MM-DD in local time
   const [filterDate, setFilterDate] = useState<string>(todayString);
   const [filterStaff, setFilterStaff] = useState<string>('');
+  const [realStaffList, setRealStaffList] = useState<string[]>([]);
+  const { user } = useAuth();
+  
+  // Kiểm tra quyền: Nhân viên buồng phòng không được tạo/sửa/xóa nhiệm vụ
+  const canManageTask = user?.role !== 'Buồng phòng';
 
   const initialForm = { room: '', task: '', assignedTo: '', priority: 'Thường', status: 'Chờ xử lý', notes: '' };
   const [form, setForm] = useState(initialForm);
@@ -107,15 +113,26 @@ export const Housekeeping: React.FC = () => {
       setRooms(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
 
-    const qReservations = query(collection(db, 'reservations'), where('trang_thai_booking', '==', 'Checked-in'));
+    const qReservations = query(
+      collection(db, 'reservations'), 
+      where('trang_thai_booking', 'in', ['Checked-in', 'Đã nhận phòng'])
+    );
     const unsubReservations = onSnapshot(qReservations, snap => {
       setReservations(snap.docs.map(doc => doc.data()));
+    });
+
+    // Lấy danh sách nhân viên Buồng phòng từ Quản lý người dùng
+    const qStaff = query(collection(db, 'users'), where('role', '==', 'Buồng phòng'));
+    const unsubStaff = onSnapshot(qStaff, snap => {
+      const staffNames = snap.docs.map(d => d.data().fullName || d.data().id);
+      setRealStaffList(staffNames);
     });
 
     return () => {
       unsubscribe();
       unsubRooms();
       unsubReservations();
+      unsubStaff();
     };
   }, []);
 
@@ -140,22 +157,56 @@ export const Housekeeping: React.FC = () => {
 
   const handleComplete = async (row: any) => {
     try {
+      // 1. Cập nhật trạng thái nhiệm vụ dọn dẹp
       const docRef = doc(db, 'housekeeping_tasks', row.id);
       await updateDoc(docRef, {
         status: 'Hoàn thành',
         completedAt: Timestamp.now()
       });
 
-      // Tự động chuyển phòng về Available nếu không có khách Checked-in
-      const roomDoc = rooms.find(r => r.so_phong === row.room);
+      // 2. Cập nhật trạng thái phòng vật lý
+      // Đảm bảo so khớp kiểu dữ liệu chuỗi và xóa khoảng trắng
+      const roomNumber = String(row.room || '').trim();
+      const roomDoc = rooms.find(r => String(r.so_phong || '').trim() === roomNumber);
+
       if (roomDoc && roomDoc.id) {
-        const activeBooking = reservations.find(r => r.so_phong === row.room);
+        // Kiểm tra xem thực sự có khách đang ở không (phòng Checked-in)
+        // reservations ở đây đã được lọc sẵn chỉ lấy 'Checked-in' ở useEffect
+        const activeBooking = reservations.find(r => String(r.so_phong || '').trim() === roomNumber);
+        
+        // Nếu không có khách đang ở thực tế, chuyển trạng thái vật lý về Available
         if (!activeBooking) {
-          await updateDoc(doc(db, 'rooms', roomDoc.id), { trang_thai_vat_ly: 'Available' });
+          await updateDoc(doc(db, 'rooms', roomDoc.id), { 
+            trang_thai_vat_ly: 'Available' 
+          });
         }
       }
     } catch (error) {
-      console.error("Error updating status:", error);
+      console.error("Error updating housekeeping status:", error);
+    }
+  };
+
+  const handleAccept = async (row: any) => {
+    try {
+      // 1. Cập nhật trạng thái nhiệm vụ sang 'Đang xử lý'
+      const docRef = doc(db, 'housekeeping_tasks', row.id);
+      await updateDoc(docRef, {
+        status: 'Đang xử lý',
+        acceptedAt: Timestamp.now()
+      });
+
+      // 2. Cập nhật trạng thái phòng vật lý sang 'Cleaning'
+      const roomNumber = String(row.room || '').trim();
+      const roomDoc = rooms.find(r => String(r.so_phong || '').trim() === roomNumber);
+
+      if (roomDoc && roomDoc.id) {
+        // Cập nhật trạng thái dọn dẹp để Lễ tân biết
+        await updateDoc(doc(db, 'rooms', roomDoc.id), { 
+          trang_thai_vat_ly: 'Cleaning' 
+        });
+      }
+    } catch (error) {
+      console.error("Error accepting housekeeping task:", error);
     }
   };
 
@@ -235,7 +286,7 @@ export const Housekeeping: React.FC = () => {
         searchKeys={['room', 'assignedTo', 'task', 'displayId']}
         filterKey="status"
         filterOptions={STATUS_OPTIONS}
-        onAdd={() => openModal('create')}
+        onAdd={canManageTask ? () => openModal('create') : undefined}
         addLabel="Tạo nhiệm vụ"
         toolbarChildren={
           <>
@@ -255,7 +306,7 @@ export const Housekeeping: React.FC = () => {
               title="Lọc theo nhân viên"
             >
               <option value="">Tất cả nhân viên</option>
-              {STAFF_LIST.map(s => <option key={s} value={s}>{s}</option>)}
+              {realStaffList.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
             {(filterDate || filterStaff) && (
               <button
@@ -272,16 +323,44 @@ export const Housekeeping: React.FC = () => {
             <button onClick={() => openModal('view', row)} className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg transition-colors" title="Xem chi tiết">
               <Eye className="w-4 h-4" />
             </button>
-            <button onClick={() => openModal('edit', row)} className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg transition-colors" title="Chỉnh sửa">
-              <Edit className="w-4 h-4" />
-            </button>
-            <button onClick={() => handleDelete(row.id)} className="p-1.5 hover:bg-red-50 text-red-500 rounded-lg transition-colors" title="Xóa">
-              <Trash2 className="w-4 h-4" />
-            </button>
-            {row.status !== 'Hoàn thành' && (
-              <button onClick={() => handleComplete(row)} className="p-1.5 hover:bg-green-50 text-green-500 rounded-lg transition-colors" title="Đánh dấu hoàn thành">
+            
+            {canManageTask && (
+              <>
+                <button onClick={() => openModal('edit', row)} className="p-1.5 hover:bg-slate-100 text-slate-500 rounded-lg transition-colors" title="Chỉnh sửa">
+                  <Edit className="w-4 h-4" />
+                </button>
+                <button onClick={() => handleDelete(row.id)} className="p-1.5 hover:bg-red-50 text-red-500 rounded-lg transition-colors" title="Xóa">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </>
+            )}
+            
+            {/* Nút Tiếp nhận: Chỉ hiện khi trạng thái là Chờ xử lý */}
+            {row.status === 'Chờ xử lý' && (
+              <button 
+                onClick={() => handleAccept(row)} 
+                className="p-1.5 hover:bg-amber-50 text-amber-600 rounded-lg transition-colors" 
+                title="Tiếp nhận nhiệm vụ"
+              >
+                <BellRing className="w-4 h-4" />
+              </button>
+            )}
+
+            {/* Nút Hoàn thành: Chỉ hiện khi trạng thái là Đang xử lý */}
+            {row.status === 'Đang xử lý' && (
+              <button 
+                onClick={() => handleComplete(row)} 
+                className="p-1.5 hover:bg-emerald-50 text-emerald-600 rounded-lg transition-colors" 
+                title="Xác nhận hoàn thành"
+              >
                 <CheckCircle className="w-4 h-4" />
               </button>
+            )}
+
+            {row.status === 'Hoàn thành' && (
+              <span className="p-1.5 text-slate-300" title="Đã hoàn tất">
+                <CheckCircle className="w-4 h-4" />
+              </span>
             )}
           </div>
         )}
@@ -321,7 +400,7 @@ export const Housekeeping: React.FC = () => {
                 className="input-field w-full"
               >
                 <option value="">-- Chọn nhân viên --</option>
-                {STAFF_LIST.map(s => <option key={s} value={s}>{s}</option>)}
+                {realStaffList.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
           </div>

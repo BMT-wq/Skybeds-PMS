@@ -181,6 +181,18 @@ export const Cashier: React.FC = () => {
       if (room && room.id) {
         const roomRef = doc(db, "rooms", room.id);
         batch.update(roomRef, { trang_thai_vat_ly: 'Dirty' });
+
+        // 4. TỰ ĐỘNG TẠO NHIỆM VỤ BUỒNG PHÒNG (Housekeeping Task)
+        const hkTaskRef = doc(collection(db, "housekeeping_tasks"));
+        batch.set(hkTaskRef, {
+          room: booking.so_phong,
+          task: 'Dọn phòng trống (Checkout)',
+          assignedTo: '', // Chờ phân công
+          priority: 'Cao',
+          status: 'Chờ xử lý',
+          requestedAt: Timestamp.now(),
+          notes: `Tự động tạo khi khách trả phòng (HĐ: ${randomCode})`
+        });
       }
 
       await batch.commit();

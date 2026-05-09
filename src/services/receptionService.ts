@@ -37,6 +37,11 @@ export const getAvailableRooms = async (ngay_den: string, ngay_di: string): Prom
     // Kiểm tra trùng lịch booking
     const isConflict = reservations.some(res => {
       if (res.so_phong !== room.so_phong) return false;
+      
+      // FIX: Bỏ qua các booking đã Hoàn tất hoặc đã Hủy (Hỗ trợ cả Anh/Việt)
+      const status = (res.trang_thai_booking || '').toLowerCase();
+      if (['completed', 'đã hoàn thành', 'canceled', 'đã hủy'].includes(status)) return false;
+
       const resStart = new Date(res.ngay_den).getTime();
       const resEnd = new Date(res.ngay_di).getTime();
       // Điều kiện trùng: (Start A < End B) và (End A > Start B)

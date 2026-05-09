@@ -518,7 +518,8 @@ export const Reception: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-3 md:gap-4">
             {allRooms.map(room => {
               // Tìm xem phòng này có khách đang Checked-in không
-              const activeBooking = reservations.find(r => r.so_phong === room.so_phong && r.trang_thai_booking === 'Checked-in');
+              const roomNumber = String(room.so_phong).trim();
+              const activeBooking = reservations.find(r => String(r.so_phong).trim() === roomNumber && r.trang_thai_booking === 'Checked-in');
               
               // Tự động gỡ lỗi "bóng ma" (Ghost status): Nếu DB là Occupied nhưng ko có booking nào Checked-in
               let displayStatus = room.trang_thai_vat_ly;
@@ -536,11 +537,21 @@ export const Reception: React.FC = () => {
               return (
                 <div
                   key={room.so_phong}
-                  onClick={() => {
+                  onClick={async () => {
                     if (displayStatus === 'Available') {
                       setForm(p => ({ ...emptyForm(), so_phong: room.so_phong, ma_loai_phong: room.ma_loai_phong }));
                       setIsWalkIn(true);
                       setModalOpen(true);
+                    } else if (['Dirty', 'Cleaning'].includes(displayStatus)) {
+                      // Tính năng hỗ trợ Lễ tân: Tự cập nhật phòng sạch nếu DB bị kẹt
+                      if (confirm(`Xác nhận phòng ${room.so_phong} đã dọn xong và sẵn sàng đón khách?`)) {
+                        try {
+                          const { doc, updateDoc } = await import('firebase/firestore');
+                          await updateDoc(doc(db, 'rooms', room.id), { trang_thai_vat_ly: 'Available' });
+                        } catch (err) {
+                          console.error("Lỗi cập nhật trạng thái phòng:", err);
+                        }
+                      }
                     }
                   }}
                   className={`border rounded-xl p-4 flex flex-col items-center justify-center transition-all aspect-square hover:scale-105 active:scale-95 ${cls} ${displayStatus !== 'Available' ? 'cursor-default opacity-90' : ''}`}

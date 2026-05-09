@@ -13,10 +13,10 @@ export const setupMasterData = async (): Promise<void> => {
 
   // 1. Dữ liệu Categories
   const mockCategories: RoomCategory[] = [
-    { ma_loai_phong: 'STD', ten_loai_phong: 'Standard', gia_mac_dinh: '500000', mieu_ta: 'Phòng tiêu chuẩn' },
-    { ma_loai_phong: 'DLX', ten_loai_phong: 'Deluxe', gia_mac_dinh: '1000000', mieu_ta: 'Phòng cao cấp' },
-    { ma_loai_phong: 'SUP', ten_loai_phong: 'Superior', gia_mac_dinh: '750000', mieu_ta: 'Phòng thượng hạng' },
-    { ma_loai_phong: 'SUT', ten_loai_phong: 'Suite', gia_mac_dinh: '2000000', mieu_ta: 'Phòng Suite cao cấp' },
+    { ma_loai_phong: 'STD', ten_loai_phong: 'Phòng Standard', gia_mac_dinh: '500000', mieu_ta: 'Phòng tiêu chuẩn' },
+    { ma_loai_phong: 'DLX', ten_loai_phong: 'Phòng Deluxe', gia_mac_dinh: '1000000', mieu_ta: 'Phòng cao cấp' },
+    { ma_loai_phong: 'SUP', ten_loai_phong: 'Phòng Superior', gia_mac_dinh: '750000', mieu_ta: 'Phòng thượng hạng' },
+    { ma_loai_phong: 'SUT', ten_loai_phong: 'Phòng Suite', gia_mac_dinh: '2000000', mieu_ta: 'Phòng Suite cao cấp' },
   ];
 
   mockCategories.forEach(cat => {

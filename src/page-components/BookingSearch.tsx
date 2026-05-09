@@ -108,12 +108,18 @@ function BookingSearchLogic() {
     const end = new Date(form.ngay_di).getTime();
     const occupiedRoomNumbers = data.filter(res => {
       if (isEditing && res.id === selectedId) return false;
-      if (res.trang_thai_booking === 'Canceled' || res.trang_thai_booking === 'Checked-out') return false;
+      
+      // FIX: Bỏ qua các booking đã Hoàn tất hoặc đã Hủy (Hỗ trợ cả Anh/Việt)
+      const status = (res.trang_thai_booking || '').toLowerCase();
+      if (['completed', 'đã hoàn thành', 'canceled', 'đã hủy', 'checked-out'].includes(status)) return false;
+
       const resStart = new Date(res.ngay_den).getTime();
       const resEnd = new Date(res.ngay_di).getTime();
       return resStart < end && resEnd > start;
     }).map(res => res.so_phong);
-    return roomsOfType.filter(room => !occupiedRoomNumbers.includes(room.so_phong));
+    return roomsOfType.filter(room => 
+      room.trang_thai_vat_ly === 'Available' && !occupiedRoomNumbers.includes(room.so_phong)
+    );
   }, [form.ma_loai_phong, form.ngay_den, form.ngay_di, data, allRooms, isEditing, selectedId]);
 
   const isDateValid = form.ngay_den && form.ngay_di && new Date(form.ngay_di) > new Date(form.ngay_den);

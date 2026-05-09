@@ -16,9 +16,9 @@ interface BadgeProps {
 export function getStatusVariant(status: string): BadgeVariant {
   const s = status?.toLowerCase() || '';
   if (['đã xác nhận', 'hoàn thành', 'đã thanh toán', 'hoạt động', 'trống', 'available'].some(v => s.includes(v))) return 'success';
-  if (['đã nhận phòng', 'đang xử lý', 'một phần', 'trong', 'checkin'].some(v => s.includes(v))) return 'info';
-  if (['chờ xử lý', 'cần dọn', 'bảo trì', 'chưa thanh toán', 'chờ thanh toán'].some(v => s.includes(v))) return 'warning';
-  if (['đã hủy', 'không hoạt động', 'lỗi'].some(v => s.includes(v))) return 'danger';
+  if (['đã nhận phòng', 'đang xử lý', 'đang dọn', 'tiếp nhận', 'một phần', 'checkin', 'cleaning'].some(v => s.includes(v))) return 'info';
+  if (['chờ xử lý', 'chờ', 'cần dọn', 'bảo trì', 'chưa thanh toán', 'chờ thanh toán', 'cao'].some(v => s.includes(v))) return 'warning';
+  if (['đã hủy', 'không hoạt động', 'lỗi', 'khẩn cấp'].some(v => s.includes(v))) return 'danger';
   return 'default';
 }
 

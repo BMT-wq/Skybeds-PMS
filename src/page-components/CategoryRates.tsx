@@ -59,13 +59,19 @@ export const CategoryRates: React.FC = () => {
       arr.forEach((cat) => {
         if (cat.weekendRate === undefined || cat.maxOccupancy === undefined || cat.status === undefined) {
           const baseRateNum = Number(cat.gia_mac_dinh || 0);
-          const updates = {
+          const updates: any = {
             weekendRate: cat.weekendRate || String(baseRateNum * 1.2), // Tăng 20%
             peakRate: cat.peakRate || String(baseRateNum * 1.5),       // Tăng 50%
             maxOccupancy: cat.maxOccupancy || 2,
             totalRooms: cat.totalRooms || 5,
             status: cat.status || 'Hoạt động'
           };
+          
+          // Tự động sửa lỗi tên "Xem thêm" thành "Phòng Suite"
+          if (cat.ten_loai_phong === 'Xem thêm') {
+            updates.ten_loai_phong = 'Phòng Suite';
+          }
+
           // Cập nhật ngầm lên Firebase
           setDoc(doc(db, 'room_categories', cat.id), updates, { merge: true });
         }

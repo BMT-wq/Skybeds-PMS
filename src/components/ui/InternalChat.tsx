@@ -159,14 +159,27 @@ export const InternalChat: React.FC = () => {
                 return (
                   <div key={msg.id} className={cn("flex flex-col", isMe ? "items-end" : "items-start")}>
                     {!isMe && (
-                      <span className="text-[10px] font-semibold text-slate-500 ml-9 mb-1">
-                        {msg.senderName} ({msg.senderRole})
-                      </span>
+                      <div className="flex items-center gap-1.5 ml-9 mb-1">
+                        <span className="text-[10px] font-bold text-slate-700">
+                          {msg.senderName}
+                        </span>
+                        <span className={cn(
+                          "text-[9px] px-1.5 py-0.5 rounded font-bold uppercase",
+                          msg.senderRole === 'Admin' 
+                            ? "bg-amber-100 text-amber-700 border border-amber-200" 
+                            : "bg-slate-200 text-slate-600 border border-slate-300"
+                        )}>
+                          {msg.senderRole}
+                        </span>
+                      </div>
                     )}
                     <div className={cn("flex items-end gap-2 max-w-[85%]", isMe ? "flex-row-reverse" : "flex-row")}>
                       {/* Avatar placeholder for others */}
                       {!isMe && (
-                        <div className="w-7 h-7 rounded-full bg-[#4EB5C3]/10 flex items-center justify-center flex-shrink-0 text-[#4EB5C3] font-bold text-xs">
+                        <div className={cn(
+                          "w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 font-bold text-xs shadow-sm",
+                          msg.senderRole === 'Admin' ? "bg-amber-500 text-white" : "bg-[#4EB5C3] text-white"
+                        )}>
                           {showAvatar ? msg.senderName.charAt(0).toUpperCase() : ''}
                         </div>
                       )}
@@ -176,8 +189,11 @@ export const InternalChat: React.FC = () => {
                         className={cn(
                           "px-4 py-2 text-sm shadow-sm",
                           isMe 
-                            ? "bg-[#4EB5C3] text-white rounded-2xl rounded-br-sm" 
-                            : "bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-bl-sm"
+                            ? "bg-[#4EB5C3] text-white rounded-2xl rounded-br-sm shadow-[#4EB5C3]/20" 
+                            : cn(
+                                "bg-white border text-slate-800 rounded-2xl rounded-bl-sm",
+                                msg.senderRole === 'Admin' ? "border-amber-200 bg-amber-50/30" : "border-slate-200"
+                              )
                         )}
                       >
                         {msg.text}
