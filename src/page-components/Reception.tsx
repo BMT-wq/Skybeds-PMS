@@ -547,7 +547,9 @@ export const Reception: React.FC = () => {
                       if (confirm(`Xác nhận phòng ${room.so_phong} đã dọn xong và sẵn sàng đón khách?`)) {
                         try {
                           const { doc, updateDoc } = await import('firebase/firestore');
-                          await updateDoc(doc(db, 'rooms', room.id), { trang_thai_vat_ly: 'Available' });
+                          if (room.id) {
+                            await updateDoc(doc(db, 'rooms', room.id), { trang_thai_vat_ly: 'Available' });
+                          }
                         } catch (err) {
                           console.error("Lỗi cập nhật trạng thái phòng:", err);
                         }
