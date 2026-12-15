@@ -3,10 +3,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { addDoc, collection, getDocs, query, Timestamp, where } from 'firebase/firestore';
 import { Eye, EyeOff } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
-import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { redirectForRole } from '@/lib/auth';
 
@@ -28,7 +26,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
   const { login } = useAuth();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(defaultTab);
-  const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' });
+  const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', confirmPassword: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -37,9 +35,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
   useEffect(() => { setTab(defaultTab); setError(''); }, [defaultTab]);
 
   const reset = () => {
-    setForm({ fullName: '', email: '', phone: '', password: '' });
+    setForm({ fullName: '', email: '', phone: '', password: '', confirmPassword: '' });
     setError('');
     setShowPassword(false);
+    setTab(defaultTab);
   };
 
   const close = () => {
@@ -77,25 +76,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
     if (!/\S+@\S+\.\S+/.test(form.email)) return setError('Email không hợp lệ.');
     if (!form.phone.trim()) return setError('Vui lòng nhập số điện thoại.');
     if (form.password.length < 6) return setError('Mật khẩu tối thiểu 6 ký tự.');
+    if (form.password !== form.confirmPassword) return setError('Mật khẩu xác nhận không khớp.');
 
     setLoading(true);
     try {
       const email = form.email.trim().toLowerCase();
-      const existed = await getDocs(query(collection(db, 'users'), where('email', '==', email)));
-      if (!existed.empty) {
-        setError('Email này đã được đăng ký.');
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName: form.fullName.trim(), email, phone: form.phone.trim(), password: form.password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'Không thể tạo tài khoản. Vui lòng thử lại.');
         return;
       }
-      const { hash } = await import('bcryptjs');
-      await addDoc(collection(db, 'users'), {
-        fullName: form.fullName.trim(),
-        email,
-        phone: form.phone.trim(),
-        password: await hash(form.password, 10),
-        role: 'Guest',
-        status: 'Hoạt động',
-        createdAt: Timestamp.now(),
-      });
       const result = await login(email, form.password);
       if (result.success) {
         close();
@@ -161,6 +156,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
             </button>
           </span>
         </label>
+
+        {tab === 'register' && (
+          <label className="block text-xs font-semibold text-[#57534E]">Xác nhận mật khẩu
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={form.confirmPassword}
+              onChange={e => setForm({ ...form, confirmPassword: e.target.value })}
+              className={inputClass}
+              placeholder="Nhập lại mật khẩu"
+            />
+          </label>
+        )}
 
         {error && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">{error}</p>}
 

@@ -87,6 +87,11 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     console.error('Login error:', error);
-    return NextResponse.json({ error: 'Lỗi kết nối máy chủ. Vui lòng thử lại.' }, { status: 500 });
+    // Tách lỗi cấu hình khỏi lỗi chung để nhìn UI biết ngay việc phải làm trên Vercel
+    const misconfigured = !process.env.JWT_SECRET && process.env.NODE_ENV === 'production';
+    return NextResponse.json(
+      { error: misconfigured ? 'Máy chủ chưa được cấu hình JWT_SECRET.' : 'Lỗi kết nối máy chủ. Vui lòng thử lại.' },
+      { status: 500 },
+    );
   }
 }
