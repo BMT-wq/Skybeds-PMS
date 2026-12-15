@@ -34,9 +34,9 @@ export const GuestBookingForm: React.FC = () => {
   const [categories, setCategories] = useState<RoomCategory[]>([]);
   const [categoryCode, setCategoryCode] = useState(sp.get('category') || '');
   const [form, setForm] = useState({
-    checkin: sp.get('checkin') || iso(new Date()),
-    checkout: sp.get('checkout') || iso(new Date(Date.now() + 86_400_000)),
-    guests: Number(sp.get('guests') || 2),
+    checkin: sp.get('checkin') || '',
+    checkout: sp.get('checkout') || '',
+    guests: Number(sp.get('guests')) || 2,
     name: '',
     phone: '',
     email: '',

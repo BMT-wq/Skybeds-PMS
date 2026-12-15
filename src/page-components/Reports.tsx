@@ -6,6 +6,8 @@ import { FileText, Download, TrendingUp, Users, BedDouble, DollarSign, Trash2, E
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { Toast, ToastState } from '@/components/ui/Toast';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { collection, onSnapshot, query, orderBy, Timestamp, doc, deleteDoc, getDocs, addDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
@@ -50,6 +52,8 @@ const KpiCard = ({ icon: Icon, label, value, sub, color, loading }: any) => (
 export const Reports: React.FC = () => {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   
   // State màn hình chính
   const [selectedMonth, setSelectedMonth] = useState(() => {
@@ -210,16 +214,26 @@ export const Reports: React.FC = () => {
       };
       await addDoc(collection(db, 'reports'), newRecord);
       setModalOpen(false);
+      setToast({ type: 'success', message: 'Đã lưu báo cáo.' });
     } catch (error) {
-      alert("Đã xảy ra lỗi khi lưu báo cáo.");
+      setToast({ type: 'error', message: 'Đã xảy ra lỗi khi lưu báo cáo.' });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm("Xóa báo cáo này?")) {
+  const handleDelete = (id: string) => setDeleteId(id);
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    const id = deleteId;
+    setDeleteId(null);
+    try {
       await deleteDoc(doc(db, 'reports', id));
+      setToast({ type: 'success', message: 'Đã xóa báo cáo.' });
+    } catch (error) {
+      console.error(error);
+      setToast({ type: 'error', message: 'Xóa báo cáo thất bại!' });
     }
   };
 
@@ -442,6 +456,18 @@ export const Reports: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        isOpen={!!deleteId}
+        title="Xóa báo cáo"
+        message="Xóa báo cáo này?"
+        confirmLabel="Xóa"
+        danger
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteId(null)}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 };

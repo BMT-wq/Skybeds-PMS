@@ -6,6 +6,8 @@ import { collection, onSnapshot, query, orderBy, Timestamp, addDoc, getDocs, del
 import { db } from '@/lib/firebase';
 import { DataTable } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
+import { Toast, ToastState } from '@/components/ui/Toast';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Trash2, TrendingUp } from 'lucide-react';
 import { ComposedChart, Area, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
@@ -24,6 +26,8 @@ export default function OccupancyForecastPage() {
   const [reports, setReports] = useState<any[]>([]);
   const [selectedReportId, setSelectedReportId] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{ type: 'day'; rowId: string } | { type: 'report' } | null>(null);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -134,25 +138,41 @@ export default function OccupancyForecastPage() {
       setIsModalOpen(false);
     } catch (err) {
       console.error('Lỗi khi tạo dự báo:', err);
-      alert('Có lỗi xảy ra khi tạo dự báo!');
+      setToast({ type: 'error', message: 'Có lỗi xảy ra khi tạo dự báo!' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDeleteDay = async (row_id: string) => {
+  const handleDeleteDay = (row_id: string) => {
     if (!selectedReport) return;
-    if (confirm('Bạn có muốn xóa bản ghi ngày này khỏi dự báo?')) {
-      const newData = selectedReport.data.filter((d: any) => d.row_id !== row_id);
-      await updateDoc(doc(db, 'forecasts', selectedReport.id), { data: newData });
-    }
+    setConfirmAction({ type: 'day', rowId: row_id });
   };
 
-  const handleDeleteReport = async () => {
+  const handleDeleteReport = () => {
     if (!selectedReportId) return;
-    if (confirm('Bạn có chắc chắn muốn xóa toàn bộ báo cáo dự báo này?')) {
-      await deleteDoc(doc(db, 'forecasts', selectedReportId));
-      setSelectedReportId('');
+    setConfirmAction({ type: 'report' });
+  };
+
+  const confirmForecastAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    setConfirmAction(null);
+    try {
+      if (action.type === 'day') {
+        if (!selectedReport) return;
+        const newData = selectedReport.data.filter((d: any) => d.row_id !== action.rowId);
+        await updateDoc(doc(db, 'forecasts', selectedReport.id), { data: newData });
+        setToast({ type: 'success', message: 'Đã xóa bản ghi ngày khỏi dự báo.' });
+      } else {
+        if (!selectedReportId) return;
+        await deleteDoc(doc(db, 'forecasts', selectedReportId));
+        setSelectedReportId('');
+        setToast({ type: 'success', message: 'Đã xóa báo cáo dự báo.' });
+      }
+    } catch (err) {
+      console.error(err);
+      setToast({ type: 'error', message: 'Thao tác thất bại. Vui lòng thử lại!' });
     }
   };
 
@@ -308,6 +328,20 @@ export default function OccupancyForecastPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        isOpen={!!confirmAction}
+        title={confirmAction?.type === 'report' ? 'Xóa báo cáo dự báo' : 'Xóa bản ghi ngày'}
+        message={confirmAction?.type === 'report'
+          ? 'Bạn có chắc chắn muốn xóa toàn bộ báo cáo dự báo này?'
+          : 'Bạn có muốn xóa bản ghi ngày này khỏi dự báo?'}
+        confirmLabel="Xóa"
+        danger
+        onConfirm={confirmForecastAction}
+        onClose={() => setConfirmAction(null)}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

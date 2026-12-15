@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { MotionConfig } from 'motion/react';
 import { useAuth } from '@/context/AuthContext';
 import { AuthModal } from '@/components/guest/AuthModal';
+import { isStaff } from '@/lib/auth';
 
 export const GuestLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
@@ -30,6 +31,14 @@ export const GuestLayout: React.FC<{ children: React.ReactNode }> = ({ children 
             <div className="flex items-center gap-2 sm:gap-3">
               {user ? (
                 <div className="flex items-center gap-2">
+                  {isStaff(user.role) && (
+                    <Link
+                      href="/admin"
+                      className="inline-flex items-center h-9 px-3 rounded-full border border-[#1B6B78] text-xs font-semibold text-[#1B6B78] hover:bg-[#1B6B78]/5 transition-colors"
+                    >
+                      Vào trang Quản trị
+                    </Link>
+                  )}
                   <span className="hidden sm:inline-flex items-center h-9 px-3 rounded-full border border-[#1B6B78]/25 bg-[#1B6B78]/5 text-xs font-semibold text-[#1B6B78] max-w-[140px] truncate">
                     {user.fullName}
                   </span>

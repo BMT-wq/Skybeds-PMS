@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { collection, Timestamp, writeBatch, doc, getDocs, query, limit } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { setupMasterData } from '@/services/roomService';
+import { Toast, ToastState } from '@/components/ui/Toast';
 
 const ROOM_TYPES = ['STD', 'DLX', 'SUP', 'SUT'];
 const ROOM_PRICES: Record<string, number> = {
@@ -34,6 +35,7 @@ export default function SeedPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
 
   const clearCollectionRecursive = async (collectionName: string) => {
     let deletedCount = 0;
@@ -52,7 +54,7 @@ export default function SeedPage() {
 
   const handleClearData = async () => {
     if (!confirmDelete) {
-      alert("Vui lòng tích vào ô xác nhận trước khi xóa!");
+      setToast({ type: 'error', message: 'Vui lòng tích vào ô xác nhận trước khi xóa!' });
       return;
     }
     setLoading(true);
@@ -241,6 +243,8 @@ export default function SeedPage() {
           <p id="progress-message">{message}</p>
         </div>
       )}
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

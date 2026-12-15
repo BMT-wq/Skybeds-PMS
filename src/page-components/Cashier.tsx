@@ -10,6 +10,8 @@ import { Eye, Trash2, Printer, Download, CheckCircle2 } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { Toast, ToastState } from '@/components/ui/Toast';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { db } from '@/lib/firebase';
 import { 
   collection, 
@@ -64,6 +66,8 @@ export const Cashier: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [selectedReservationId, setSelectedReservationId] = useState<string>('');
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   
   // Invoice Preview State
   const [showInvoicePreview, setShowInvoicePreview] = useState(false);
@@ -143,7 +147,8 @@ export const Cashier: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedReservationId || !booking) {
-      return alert("Vui lòng chọn phòng để Check-out");
+      setToast({ type: 'error', message: 'Vui lòng chọn phòng để Check-out' });
+      return;
     }
 
     setSubmitting(true);
@@ -206,20 +211,24 @@ export const Cashier: React.FC = () => {
       resetForm();
     } catch (error) {
       console.error("Lỗi khi lưu dữ liệu:", error);
-      alert('Không thể thanh toán. Vui lòng thử lại!'); 
+      setToast({ type: 'error', message: 'Không thể thanh toán. Vui lòng thử lại!' });
     } finally { 
       setSubmitting(false); 
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm("Bạn có chắc chắn muốn xóa hóa đơn này không?")) {
-      try {
-        await deleteDoc(doc(db, "invoices", id));
-      } catch (error) {
-        console.error("Lỗi khi xóa:", error);
-        alert("Xóa thất bại!");
-      }
+  const handleDelete = (id: string) => setDeleteId(id);
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    const id = deleteId;
+    setDeleteId(null);
+    try {
+      await deleteDoc(doc(db, "invoices", id));
+      setToast({ type: 'success', message: 'Đã xóa hóa đơn.' });
+    } catch (error) {
+      console.error("Lỗi khi xóa:", error);
+      setToast({ type: 'error', message: 'Xóa thất bại!' });
     }
   };
 
@@ -643,6 +652,18 @@ export const Cashier: React.FC = () => {
           </div>
         )}
       </Modal>
+
+      <ConfirmModal
+        isOpen={!!deleteId}
+        title="Xóa hóa đơn"
+        message="Bạn có chắc chắn muốn xóa hóa đơn này không?"
+        confirmLabel="Xóa"
+        danger
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteId(null)}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
 
       <style jsx global>{`
         @media print {

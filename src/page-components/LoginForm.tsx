@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Hotel, Lock, Mail, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { redirectForRole } from '@/lib/auth';
 
 export function LoginForm() {
   const router = useRouter();
@@ -37,8 +38,9 @@ export function LoginForm() {
     const result = await login(form.email, form.password);
     setLoading(false);
     if (result.success) {
-      const redirectTo = searchParams.get('from') || '/admin';
-      router.push(redirectTo);
+      // `from` chỉ được dùng nếu là route quản trị hợp lệ; Guest luôn về "/"
+      router.push(redirectForRole(result.user?.role, searchParams.get('from')));
+      router.refresh();
     } else {
       setServerError(result.error || 'Đăng nhập thất bại.');
     }

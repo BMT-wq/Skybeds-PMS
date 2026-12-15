@@ -1,35 +1,34 @@
-// middleware.ts – Next.js Middleware (chạy trước mọi request)
-// Guest portal công khai; route quản trị yêu cầu cookie session nhân viên.
+// middleware.ts – Bảo vệ route quản trị bằng JWT verify (Edge Runtime)
+import { NextResponse, type NextRequest } from 'next/server';
+import { isStaff, SESSION_COOKIE } from '@/lib/auth';
+import { verifySession } from '@/lib/jwt';
 
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-
-// Trang công khai của khách + auth
 const PUBLIC_PATHS = ['/', '/rooms', '/book', '/my-booking', '/login', '/register', '/api/auth'];
 
 const isPublic = (pathname: string) =>
   PUBLIC_PATHS.some((p) => pathname === p || (p !== '/' && pathname.startsWith(`${p}/`)));
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Bỏ qua tài nguyên tĩnh
-  if (
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/favicon') ||
-    pathname.startsWith('/images')
-  ) {
+  if (pathname.startsWith('/_next') || pathname.startsWith('/favicon') || pathname.startsWith('/images')) {
     return NextResponse.next();
   }
 
-  if (isPublic(pathname)) {
+  const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
+  const staff = isStaff(session?.role);
+
+  // Nhân viên đã đăng nhập thì không cần thấy lại trang login
+  if (pathname === '/login') {
+    if (staff) return NextResponse.redirect(new URL('/admin', request.url));
     return NextResponse.next();
   }
 
-  // Chỉ route quản trị mới cần session nhân viên
-  const session = request.cookies.get('skybeds_session');
+  if (isPublic(pathname)) return NextResponse.next();
 
-  if (!session) {
+  if (!staff) {
+    // Có JWT nhưng là Guest: không cho vào khu quản trị
+    if (session) return NextResponse.redirect(new URL('/', request.url));
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('from', pathname);
     return NextResponse.redirect(loginUrl);

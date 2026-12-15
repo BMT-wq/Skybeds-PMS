@@ -5,6 +5,8 @@ import { X, List, Grid, CheckCircle, Clock, BellRing, Users } from 'lucide-react
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { Toast, ToastState } from '@/components/ui/Toast';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, orderBy } from 'firebase/firestore';
 import { Reservation, Room } from '@/types';
@@ -332,6 +334,8 @@ export const Reception: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [isWalkIn, setIsWalkIn] = useState(true);
   const [form, setForm] = useState<Reservation>(emptyForm());
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [cleanRoom, setCleanRoom] = useState<(Room & { id?: string }) | null>(null);
 
   // Persist view mode
   useEffect(() => {
@@ -408,9 +412,9 @@ export const Reception: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.so_dien_thoai) return alert('Vui lòng nhập Số điện thoại khách hàng');
-    if (!form.cccd) return alert('Vui lòng nhập số CCCD / Passport');
-    if (!form.so_phong) return alert('Vui lòng chọn Số phòng');
+    if (!form.so_dien_thoai) { setToast({ type: 'error', message: 'Vui lòng nhập Số điện thoại khách hàng' }); return; }
+    if (!form.cccd) { setToast({ type: 'error', message: 'Vui lòng nhập số CCCD / Passport' }); return; }
+    if (!form.so_phong) { setToast({ type: 'error', message: 'Vui lòng chọn Số phòng' }); return; }
     // FIX BUG #3: tien_coc trống → tự default '0' thay vì chặn submit
     const safeForm = { ...form, tien_coc: form.tien_coc || '0' };
     setSubmitting(true);
@@ -418,9 +422,9 @@ export const Reception: React.FC = () => {
       await processCheckIn(safeForm, isWalkIn);
       setModalOpen(false);
       setForm(emptyForm());
-      alert('Nhận phòng thành công!');
+      setToast({ type: 'success', message: 'Nhận phòng thành công!' });
     } catch (err: any) {
-      alert(err.message || 'Không thể nhận phòng. Vui lòng thử lại!');
+      setToast({ type: 'error', message: err.message || 'Không thể nhận phòng. Vui lòng thử lại!' });
     } finally {
       setSubmitting(false);
     }
@@ -537,23 +541,13 @@ export const Reception: React.FC = () => {
               return (
                 <div
                   key={room.so_phong}
-                  onClick={async () => {
+                  onClick={() => {
                     if (displayStatus === 'Available') {
                       setForm(p => ({ ...emptyForm(), so_phong: room.so_phong, ma_loai_phong: room.ma_loai_phong }));
                       setIsWalkIn(true);
                       setModalOpen(true);
                     } else if (['Dirty', 'Cleaning'].includes(displayStatus)) {
-                      // Tính năng hỗ trợ Lễ tân: Tự cập nhật phòng sạch nếu DB bị kẹt
-                      if (confirm(`Xác nhận phòng ${room.so_phong} đã dọn xong và sẵn sàng đón khách?`)) {
-                        try {
-                          const { doc, updateDoc } = await import('firebase/firestore');
-                          if (room.id) {
-                            await updateDoc(doc(db, 'rooms', room.id), { trang_thai_vat_ly: 'Available' });
-                          }
-                        } catch (err) {
-                          console.error("Lỗi cập nhật trạng thái phòng:", err);
-                        }
-                      }
+                      setCleanRoom(room);
                     }
                   }}
                   className={`border rounded-xl p-4 flex flex-col items-center justify-center transition-all aspect-square hover:scale-105 active:scale-95 ${cls} ${displayStatus !== 'Available' ? 'cursor-default opacity-90' : ''}`}
@@ -594,6 +588,29 @@ export const Reception: React.FC = () => {
         submitting={submitting}
         onSubmit={handleSubmit}
       />
+
+      <ConfirmModal
+        isOpen={!!cleanRoom}
+        title="Xác nhận phòng sạch"
+        message={`Xác nhận phòng ${cleanRoom?.so_phong ?? ''} đã dọn xong và sẵn sàng đón khách?`}
+        confirmLabel="Xác nhận"
+        onConfirm={async () => {
+          const room = cleanRoom;
+          setCleanRoom(null);
+          if (!room?.id) return;
+          try {
+            const { doc, updateDoc } = await import('firebase/firestore');
+            await updateDoc(doc(db, 'rooms', room.id), { trang_thai_vat_ly: 'Available' });
+            setToast({ type: 'success', message: `Phòng ${room.so_phong} đã sẵn sàng đón khách.` });
+          } catch (err) {
+            console.error('Lỗi cập nhật trạng thái phòng:', err);
+            setToast({ type: 'error', message: 'Không thể cập nhật trạng thái phòng.' });
+          }
+        }}
+        onClose={() => setCleanRoom(null)}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 };

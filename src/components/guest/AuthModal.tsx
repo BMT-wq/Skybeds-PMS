@@ -2,11 +2,13 @@
 // src/components/guest/AuthModal.tsx – Đăng nhập / Đăng ký thành viên cho khách
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { addDoc, collection, getDocs, query, Timestamp, where } from 'firebase/firestore';
 import { Eye, EyeOff } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
+import { redirectForRole } from '@/lib/auth';
 
 type Tab = 'login' | 'register';
 
@@ -21,6 +23,7 @@ const inputClass =
 
 export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab = 'login' }) => {
   const { login } = useAuth();
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>(defaultTab);
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
@@ -50,8 +53,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
     setLoading(true);
     const result = await login(form.email.trim(), form.password);
     setLoading(false);
-    if (result.success) close();
-    else setError(result.error || 'Đăng nhập thất bại.');
+    if (result.success) {
+      close();
+      // Nhân viên đăng nhập từ portal khách phải rời sang trang quản trị
+      if (result.user?.role !== 'Guest') {
+        router.push(redirectForRole(result.user?.role));
+        router.refresh();
+      }
+    } else setError(result.error || 'Đăng nhập thất bại.');
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -70,11 +79,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
         setError('Email này đã được đăng ký.');
         return;
       }
+      const { hash } = await import('bcryptjs');
       await addDoc(collection(db, 'users'), {
         fullName: form.fullName.trim(),
         email,
         phone: form.phone.trim(),
-        password: form.password,
+        password: await hash(form.password, 10),
         role: 'Guest',
         status: 'Hoạt động',
         createdAt: Timestamp.now(),

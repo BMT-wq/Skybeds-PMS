@@ -6,6 +6,8 @@ import { Eye, Edit, Trash2, CheckCircle, BellRing } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { Toast, ToastState } from '@/components/ui/Toast';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, orderBy, where, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
@@ -51,6 +53,8 @@ export const Housekeeping: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view'>('create');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   // State cho bộ lọc tùy chỉnh
   const todayString = new Date().toLocaleDateString('sv').slice(0, 10); // YYYY-MM-DD in local time
@@ -210,13 +214,18 @@ export const Housekeeping: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm('Bạn có chắc chắn muốn xóa nhiệm vụ này?')) {
-      try {
-        await deleteDoc(doc(db, 'housekeeping_tasks', id));
-      } catch (error) {
-        console.error("Error deleting task:", error);
-      }
+  const handleDelete = (id: string) => setDeleteId(id);
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    const id = deleteId;
+    setDeleteId(null);
+    try {
+      await deleteDoc(doc(db, 'housekeeping_tasks', id));
+      setToast({ type: 'success', message: 'Đã xóa nhiệm vụ.' });
+    } catch (error) {
+      console.error("Error deleting task:", error);
+      setToast({ type: 'error', message: 'Xóa nhiệm vụ thất bại!' });
     }
   };
 
@@ -451,6 +460,18 @@ export const Housekeeping: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        isOpen={!!deleteId}
+        title="Xóa nhiệm vụ"
+        message="Bạn có chắc chắn muốn xóa nhiệm vụ này?"
+        confirmLabel="Xóa"
+        danger
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteId(null)}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 };

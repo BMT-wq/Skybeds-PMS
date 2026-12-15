@@ -3,9 +3,10 @@
 // Thêm: search chức năng, avatar dropdown với logout, nút settings
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Bell, Search, User, LogOut, Settings, ChevronDown, X, Menu, Hotel } from 'lucide-react';
+import { Bell, Search, User, LogOut, Settings, ChevronDown, X, Menu, Hotel, ExternalLink } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { isStaff } from '@/lib/auth';
 
 interface HeaderProps {
   onOpenMobileMenu?: () => void;
@@ -182,6 +183,17 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
             </div>
           )}
         </div>
+
+        {/* Chuyển nhanh sang trang khách */}
+        {isStaff(user?.role) && (
+          <button
+            onClick={() => router.push('/')}
+            className="p-2.5 text-slate-500 hover:bg-slate-100 rounded-xl transition-colors"
+            title="Vào trang khách"
+          >
+            <ExternalLink className="w-5 h-5" />
+          </button>
+        )}
 
         {/* Settings */}
         <button

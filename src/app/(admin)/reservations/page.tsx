@@ -6,6 +6,7 @@ import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { DataTable } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
+import { Toast, ToastState } from '@/components/ui/Toast';
 import { saveReservation } from '@/services/reservationService';
 import { Reservation } from '@/types';
 import { Eye, Edit, Trash } from 'lucide-react';
@@ -16,6 +17,7 @@ export default function ReservationsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [isFetchingRooms, setIsFetchingRooms] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
 
   const [form, setForm] = useState<Reservation>({
     ho_ten_khach: '',
@@ -77,12 +79,12 @@ export default function ReservationsPage() {
 
     // Validation: Bắt buộc nhập ho_ten_khach và so_dien_thoai
     if (!form.ho_ten_khach || !form.so_dien_thoai) {
-      alert('Bắt buộc nhập họ tên khách và số điện thoại.');
+      setToast({ type: 'error', message: 'Bắt buộc nhập họ tên khách và số điện thoại.' });
       return;
     }
 
     if (!isDateValid) {
-      alert('Không cho phép ngày đi nhỏ hơn hoặc bằng ngày đến.');
+      setToast({ type: 'error', message: 'Không cho phép ngày đi nhỏ hơn hoặc bằng ngày đến.' });
       return;
     }
 
@@ -92,12 +94,12 @@ export default function ReservationsPage() {
       await saveReservation(form);
       
       // Xử lý UI sau khi lưu thành công
-      alert('Lưu đặt phòng thành công!');
+      setToast({ type: 'success', message: 'Lưu đặt phòng thành công!' });
       setModalOpen(false); // tự động đóng Modal
       resetForm();         // làm mới form (bảng tự làm mới do onSnapshot)
     } catch (error: any) {
       console.error(error);
-      alert(error.message || 'Có lỗi xảy ra khi lưu đặt phòng.');
+      setToast({ type: 'error', message: error.message || 'Có lỗi xảy ra khi lưu đặt phòng.' });
     } finally {
       setSubmitting(false); // Xóa trạng thái Loading trên nút Lưu
     }
@@ -221,6 +223,8 @@ export default function ReservationsPage() {
           </div>
         </form>
       </Modal>
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

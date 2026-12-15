@@ -6,7 +6,10 @@ import { Edit, Lock, Unlock, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { Toast, ToastState } from '@/components/ui/Toast';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { collection, onSnapshot, doc, setDoc, updateDoc } from 'firebase/firestore';
+import { hash } from 'bcryptjs';
 import { db } from '@/lib/firebase';
 
 const ROLES = ['Admin', 'Lễ tân', 'Thu ngân', 'Buồng phòng', 'Kế toán'];
@@ -29,6 +32,8 @@ const COLUMNS = [
 export const AdminUsers: React.FC = () => {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{ type: 'toggle' | 'reset'; row: any } | null>(null);
   
   // States for List View
   const [roleFilter, setRoleFilter] = useState('Tất cả');
@@ -76,17 +81,25 @@ export const AdminUsers: React.FC = () => {
   }, [data, roleFilter]);
 
   // 3. Actions
-  const handleToggleStatus = async (row: any) => {
-    if (confirm(`Bạn có chắc muốn ${row.status === 'Hoạt động' ? 'khóa' : 'mở khóa'} tài khoản [${row.fullName}]?`)) {
-      const newStatus = row.status === 'Hoạt động' ? 'Tạm khóa' : 'Hoạt động';
-      await updateDoc(doc(db, 'users', row.id), { status: newStatus });
-    }
-  };
+  const handleToggleStatus = (row: any) => setConfirmAction({ type: 'toggle', row });
+  const handleResetPassword = (row: any) => setConfirmAction({ type: 'reset', row });
 
-  const handleResetPassword = async (row: any) => {
-    if (confirm(`Reset mật khẩu cho [${row.fullName}] về mặc định (123456)?`)) {
-      await updateDoc(doc(db, 'users', row.id), { password: '123456' }); // Thực tế nên dùng Firebase Admin SDK
-      alert('Đã reset mật khẩu thành công!');
+  const confirmUserAction = async () => {
+    if (!confirmAction) return;
+    const { type, row } = confirmAction;
+    setConfirmAction(null);
+    try {
+      if (type === 'toggle') {
+        const newStatus = row.status === 'Hoạt động' ? 'Tạm khóa' : 'Hoạt động';
+        await updateDoc(doc(db, 'users', row.id), { status: newStatus });
+        setToast({ type: 'success', message: `Đã ${newStatus === 'Tạm khóa' ? 'khóa' : 'mở khóa'} tài khoản [${row.fullName}].` });
+      } else {
+        await updateDoc(doc(db, 'users', row.id), { password: await hash('123456', 10) });
+        setToast({ type: 'success', message: 'Đã reset mật khẩu thành công!' });
+      }
+    } catch (error) {
+      console.error(error);
+      setToast({ type: 'error', message: 'Thao tác thất bại. Vui lòng thử lại!' });
     }
   };
 
@@ -95,8 +108,8 @@ export const AdminUsers: React.FC = () => {
       id: row.id,
       fullName: row.fullName || '',
       email: row.email || '',
-      password: row.password || '',
-      confirmPassword: row.password || '',
+      password: '',
+      confirmPassword: '',
       phone: row.phone || '',
       role: row.role || 'Lễ tân',
       status: row.status || 'Hoạt động'
@@ -121,6 +134,10 @@ export const AdminUsers: React.FC = () => {
     e.preventDefault();
     
     // Validation
+    if (!isEditing && !form.password) {
+      setPasswordError('Vui lòng nhập mật khẩu!');
+      return;
+    }
     if (form.password !== form.confirmPassword) {
       setPasswordError('Mật khẩu xác nhận không khớp!');
       return;
@@ -132,7 +149,7 @@ export const AdminUsers: React.FC = () => {
       const payload = {
         fullName: form.fullName,
         email: form.email,
-        password: form.password, // Ở production nên băm pass hoặc dùng Firebase Auth
+        ...(form.password ? { password: await hash(form.password, 10) } : {}),
         phone: form.phone,
         role: form.role,
         status: form.status,
@@ -150,7 +167,7 @@ export const AdminUsers: React.FC = () => {
       resetForm();
     } catch (error) {
       console.error(error);
-      alert('Đã có lỗi xảy ra khi lưu Firebase!');
+      setToast({ type: 'error', message: 'Đã có lỗi xảy ra khi lưu Firebase!' });
     } finally {
       setSubmitting(false);
     }
@@ -244,10 +261,10 @@ export const AdminUsers: React.FC = () => {
 
             {/* Mật khẩu UX */}
             <div className="col-span-2 sm:col-span-1">
-              <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Mật khẩu *</label>
+              <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Mật khẩu {isEditing ? '(để trống nếu giữ nguyên)' : '*'}</label>
               <div className="relative">
                 <input 
-                  required 
+                  required={!isEditing}
                   type={showPassword ? "text" : "password"} 
                   value={form.password} 
                   onChange={e => { setForm({...form, password: e.target.value}); setPasswordError(''); }} 
@@ -265,10 +282,10 @@ export const AdminUsers: React.FC = () => {
             </div>
 
             <div className="col-span-2 sm:col-span-1">
-              <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Xác nhận mật khẩu *</label>
+              <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Xác nhận mật khẩu {isEditing ? '(để trống nếu giữ nguyên)' : '*'}</label>
               <div className="relative">
                 <input 
-                  required 
+                  required={!isEditing}
                   type={showConfirmPassword ? "text" : "password"} 
                   value={form.confirmPassword} 
                   onChange={e => { setForm({...form, confirmPassword: e.target.value}); setPasswordError(''); }} 
@@ -322,6 +339,24 @@ export const AdminUsers: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        isOpen={!!confirmAction}
+        title={confirmAction?.type === 'reset' ? 'Reset mật khẩu' : 'Xác nhận thay đổi trạng thái'}
+        message={
+          confirmAction
+            ? confirmAction.type === 'reset'
+              ? `Reset mật khẩu cho [${confirmAction.row.fullName}] về mặc định (123456)?`
+              : `Bạn có chắc muốn ${confirmAction.row.status === 'Hoạt động' ? 'khóa' : 'mở khóa'} tài khoản [${confirmAction.row.fullName}]?`
+            : ''
+        }
+        confirmLabel={confirmAction?.type === 'reset' ? 'Reset' : 'Đồng ý'}
+        danger={confirmAction?.type === 'toggle' && confirmAction.row.status === 'Hoạt động'}
+        onConfirm={confirmUserAction}
+        onClose={() => setConfirmAction(null)}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 };

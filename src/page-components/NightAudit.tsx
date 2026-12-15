@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { DataTable } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
+import { Toast, ToastState } from '@/components/ui/Toast';
 import { collection, onSnapshot, query, orderBy, Timestamp, addDoc, getDocs, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Eye, FileCheck } from 'lucide-react';
@@ -33,6 +34,7 @@ const COLUMNS = [
 export const NightAudit: React.FC = () => {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<ToastState | null>(null);
 
   // Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -141,7 +143,7 @@ export const NightAudit: React.FC = () => {
       
     } catch (err) {
       console.error('Error calculating night audit:', err);
-      alert('Có lỗi xảy ra khi tính toán dữ liệu chốt sổ.');
+      setToast({ type: 'error', message: 'Có lỗi xảy ra khi tính toán dữ liệu chốt sổ.' });
     } finally {
       setCalculating(false);
     }
@@ -184,7 +186,7 @@ export const NightAudit: React.FC = () => {
       setModalOpen(false);
     } catch (error) {
       console.error("Error saving night audit:", error);
-      alert('Không thể lưu báo cáo chốt sổ. Vui lòng thử lại.');
+      setToast({ type: 'error', message: 'Không thể lưu báo cáo chốt sổ. Vui lòng thử lại.' });
     } finally {
       setSubmitting(false);
     }
@@ -361,6 +363,8 @@ export const NightAudit: React.FC = () => {
           )}
         </form>
       </Modal>
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 };
