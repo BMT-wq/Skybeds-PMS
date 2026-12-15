@@ -14,7 +14,7 @@ import { cn } from '../../lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
 const menuItems = [
-  { icon: LayoutDashboard, label: 'Bảng điều khiển', path: '/', roles: ['Admin', 'Lễ tân', 'Thu ngân', 'Buồng phòng', 'Kế toán'] },
+  { icon: LayoutDashboard, label: 'Bảng điều khiển', path: '/admin', roles: ['Admin', 'Lễ tân', 'Thu ngân', 'Buồng phòng', 'Kế toán'] },
   { icon: Search,          label: 'Tìm kiếm đặt phòng', path: '/booking/search', roles: ['Admin', 'Lễ tân'] },
   { icon: UserCheck,       label: 'Lễ tân',              path: '/reception', roles: ['Admin', 'Lễ tân'] },
   { icon: Wallet,          label: 'Thu ngân',             path: '/cashier', roles: ['Admin', 'Thu ngân', 'Kế toán'] },

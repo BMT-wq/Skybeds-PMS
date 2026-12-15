@@ -37,7 +37,7 @@ export function LoginForm() {
     const result = await login(form.email, form.password);
     setLoading(false);
     if (result.success) {
-      const redirectTo = searchParams.get('from') || '/';
+      const redirectTo = searchParams.get('from') || '/admin';
       router.push(redirectTo);
     } else {
       setServerError(result.error || 'Đăng nhập thất bại.');

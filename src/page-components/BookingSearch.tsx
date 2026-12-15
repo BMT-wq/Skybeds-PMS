@@ -11,8 +11,10 @@ import { Edit, Trash2, Eye, Edit3 } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { Toast, ToastState } from '@/components/ui/Toast';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { db } from '@/lib/firebase';
-import Decimal from 'decimal.js';
+import { calculateStayTotal, filterAvailableRooms } from '@/services/pricingService';
 import { Reservation, Room, RoomCategory } from '@/types';
 import { 
   collection, 
@@ -41,6 +43,9 @@ function BookingSearchLogic() {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isEditingTotal, setIsEditingTotal] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<Reservation | null>(null);
 
   // Firestore rooms & room_categories
   const [allRooms, setAllRooms] = useState<Room[]>([]);
@@ -100,54 +105,23 @@ function BookingSearchLogic() {
     return () => unsubscribe();
   }, [form.ma_loai_phong]);
 
-  // --- Lọc phòng khả dụng ---
+  // --- Lọc phòng khả dụng (dùng chung công thức với Lễ tân) ---
   const availableRooms = useMemo(() => {
     if (!form.ma_loai_phong || !form.ngay_den || !form.ngay_di) return [];
-    const roomsOfType = allRooms.filter(r => r.ma_loai_phong === form.ma_loai_phong);
-    const start = new Date(form.ngay_den).getTime();
-    const end = new Date(form.ngay_di).getTime();
-    const occupiedRoomNumbers = data.filter(res => {
-      if (isEditing && res.id === selectedId) return false;
-      
-      // FIX: Bỏ qua các booking đã Hoàn tất hoặc đã Hủy (Hỗ trợ cả Anh/Việt)
-      const status = (res.trang_thai_booking || '').toLowerCase();
-      if (['completed', 'đã hoàn thành', 'canceled', 'đã hủy', 'checked-out'].includes(status)) return false;
-
-      const resStart = new Date(res.ngay_den).getTime();
-      const resEnd = new Date(res.ngay_di).getTime();
-      return resStart < end && resEnd > start;
-    }).map(res => res.so_phong);
-    return roomsOfType.filter(room => 
-      room.trang_thai_vat_ly === 'Available' && !occupiedRoomNumbers.includes(room.so_phong)
-    );
+    return filterAvailableRooms(allRooms, data, form.ngay_den, form.ngay_di, {
+      roomType: form.ma_loai_phong,
+      ignoreReservationId: isEditing ? selectedId ?? undefined : undefined,
+    });
   }, [form.ma_loai_phong, form.ngay_den, form.ngay_di, data, allRooms, isEditing, selectedId]);
 
   const isDateValid = form.ngay_den && form.ngay_di && new Date(form.ngay_di) > new Date(form.ngay_den);
 
-  // Tự động tính tổng tiền
+  // Tự động tính tổng tiền (ngày thường / cuối tuần / ngày lễ)
   useEffect(() => {
     if (isDateValid && form.ma_loai_phong && !isEditingTotal) {
-      const start = new Date(form.ngay_den).getTime();
-      const end = new Date(form.ngay_di).getTime();
-      const category: any = roomCategories.find(c => c.ma_loai_phong === form.ma_loai_phong);
+      const category = roomCategories.find(c => c.ma_loai_phong === form.ma_loai_phong);
       if (!category) return;
-      const basePrice = Number(category.gia_mac_dinh) || 0;
-      const weekendPrice = Number(category.weekendRate) || basePrice;
-      const peakPrice = Number(category.peakRate) || basePrice;
-      let total = new Decimal(0);
-      let currentDate = new Date(start);
-      while (currentDate < new Date(end)) {
-        let nightPrice = basePrice;
-        const dd = currentDate.getDate();
-        const mm = currentDate.getMonth() + 1;
-        const dateStr = `${dd}/${mm}`;
-        const holidays = ['1/1', '14/2', '8/3', '30/4', '1/5', '2/9', '24/12', '31/12'];
-        const dayOfWeek = currentDate.getDay();
-        if (holidays.includes(dateStr)) nightPrice = peakPrice;
-        else if (dayOfWeek === 5 || dayOfWeek === 6) nightPrice = weekendPrice;
-        total = total.plus(nightPrice);
-        currentDate.setDate(currentDate.getDate() + 1);
-      }
+      const total = calculateStayTotal(category, form.ngay_den, form.ngay_di);
       setForm(prev => ({ ...prev, tong_tien: total.toString() }));
     }
   }, [form.ngay_den, form.ngay_di, form.ma_loai_phong, isEditingTotal, isDateValid, roomCategories]);
@@ -160,8 +134,14 @@ function BookingSearchLogic() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.ho_ten_khach || !form.so_dien_thoai || !form.cccd || !form.so_phong) return alert("Vui lòng nhập đủ các trường bắt buộc (*)");
-    if (!isDateValid) return alert("Ngày đi phải lớn hơn ngày đến!");
+    if (!form.ho_ten_khach || !form.so_dien_thoai || !form.cccd || !form.so_phong) {
+      setToast({ type: 'error', message: 'Vui lòng nhập đủ các trường bắt buộc (*)' });
+      return;
+    }
+    if (!isDateValid) {
+      setToast({ type: 'error', message: 'Ngày đi phải lớn hơn ngày đến!' });
+      return;
+    }
     setSubmitting(true);
     try {
       const payload = {
@@ -187,18 +167,27 @@ function BookingSearchLogic() {
       }
       setModalOpen(false);
       resetForm();
+      setToast({ type: 'success', message: isEditing ? 'Đã cập nhật đặt phòng.' : 'Đã tạo đặt phòng mới.' });
     } catch (error) {
       console.error("Lỗi khi lưu dữ liệu:", error);
-      alert('Không thể lưu thông tin. Vui lòng thử lại!'); 
+      setToast({ type: 'error', message: 'Không thể lưu thông tin. Vui lòng thử lại!' });
     } finally { 
       setSubmitting(false); 
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm("Bạn có chắc chắn muốn xóa đặt phòng này không?")) {
-      try { await deleteDoc(doc(db, "reservations", id)); }
-      catch (error) { alert("Xóa thất bại!"); }
+  const handleDelete = (id: string) => setDeleteId(id);
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    try {
+      await deleteDoc(doc(db, "reservations", deleteId));
+      setToast({ type: 'success', message: 'Đã xóa đặt phòng.' });
+    } catch (error) {
+      console.error("Lỗi khi xóa đặt phòng:", error);
+      setToast({ type: 'error', message: 'Xóa thất bại!' });
+    } finally {
+      setDeleteId(null);
     }
   };
 
@@ -221,10 +210,7 @@ function BookingSearchLogic() {
     setModalOpen(true);
   };
 
-  const handleView = (res: Reservation) => {
-    const catName = roomCategories.find(c => c.ma_loai_phong === res.ma_loai_phong)?.ten_loai_phong || res.ma_loai_phong;
-    alert(`Mã ĐP: ${res.ma_booking}\nKhách: ${res.ho_ten_khach}\nPhòng: ${res.so_phong} (${catName})\nTổng tiền: ${Number(res.tong_tien).toLocaleString('vi-VN')} ₫`);
-  };
+  const handleView = (res: Reservation) => setDetail(res);
 
   const resetForm = () => {
     setForm({ 
@@ -346,6 +332,30 @@ function BookingSearchLogic() {
           </div>
         </form>
       </Modal>
+
+      <Modal isOpen={!!detail} onClose={() => setDetail(null)} title="Chi tiết đặt phòng" size="sm">
+        {detail && (
+          <div className="space-y-2 text-sm">
+            <p><span className="font-semibold text-slate-500">Mã ĐP:</span> {detail.ma_booking}</p>
+            <p><span className="font-semibold text-slate-500">Khách:</span> {detail.ho_ten_khach}</p>
+            <p><span className="font-semibold text-slate-500">Phòng:</span> {detail.so_phong} ({roomCategories.find(c => c.ma_loai_phong === detail.ma_loai_phong)?.ten_loai_phong || detail.ma_loai_phong})</p>
+            <p><span className="font-semibold text-slate-500">Tổng tiền:</span> {Number(detail.tong_tien).toLocaleString('vi-VN')} ₫</p>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmModal
+        isOpen={!!deleteId}
+        title="Xóa đặt phòng"
+        message="Bạn có chắc chắn muốn xóa đặt phòng này không?"
+        confirmLabel="Xóa"
+        danger
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteId(null)}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
+
       <style jsx>{`
         .label-style { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 4px; display: block; }
       `}</style>

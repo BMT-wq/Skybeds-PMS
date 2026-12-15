@@ -1,8 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #1B6B78;
+  --color-brand-dark: #134E58;
+  --color-brand-soft: #4EB5C3;
+  --color-paper: #FAF9F6;
   --color-sidebar: #1C252E;
   --color-sidebar-hover: #26323D;
   --color-cyan-primary: #4EB5C3;
@@ -12,11 +16,16 @@
   body {
     @apply font-sans text-sm md:text-base text-slate-700 bg-slate-50;
   }
-  
-  button, 
+
+  button,
   .btn,
   [role="button"] {
     @apply min-h-[44px] py-3 md:min-h-0 md:py-2 px-4 transition-all active:scale-95;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #1B6B78;
+    outline-offset: 2px;
   }
 }
 
@@ -30,7 +39,7 @@
   .table-dense tr:hover {
     @apply bg-slate-50;
   }
-  
+
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -45,6 +54,22 @@
   /* Input field tái sử dụng trong các form */
   .input-field {
     @apply w-full px-3 py-3 md:py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500/40 transition-all placeholder-slate-400;
+  }
+}
+
+/* Chuyển động nhẹ cho Guest Portal; tắt khi người dùng giảm chuyển động */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.5s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
   }
 }
 

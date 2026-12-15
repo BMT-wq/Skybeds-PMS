@@ -6,6 +6,8 @@ import { Edit, Trash2 } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { Toast, ToastState } from '@/components/ui/Toast';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { collection, onSnapshot, doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
@@ -33,6 +35,8 @@ export const CategoryRates: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   
   const [form, setForm] = useState({ 
     id: '', 
@@ -43,7 +47,12 @@ export const CategoryRates: React.FC = () => {
     peakRate: '', 
     maxOccupancy: 2, 
     totalRooms: 1, 
-    status: 'Hoạt động' 
+    status: 'Hoạt động',
+    images: '',
+    areaSqm: '',
+    bedType: '',
+    view: '',
+    amenities: ''
   });
 
   // 1. Lắng nghe dữ liệu realtime từ Firebase
@@ -103,7 +112,7 @@ export const CategoryRates: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.id.trim()) {
-      alert("Vui lòng nhập Mã hạng phòng!");
+      setToast({ type: 'error', message: 'Vui lòng nhập Mã hạng phòng!' });
       return;
     }
     
@@ -128,6 +137,12 @@ export const CategoryRates: React.FC = () => {
         maxOccupancy: form.maxOccupancy,
         totalRooms: form.totalRooms,
         status: form.status,
+        // Thông tin hiển thị Guest Portal (tùy chọn)
+        images: form.images.split('\n').map(s => s.trim()).filter(Boolean),
+        area_sqm: form.areaSqm ? Number(form.areaSqm) : undefined,
+        bed_type: form.bedType.trim() || undefined,
+        view: form.view.trim() || undefined,
+        amenities: form.amenities.split(',').map(s => s.trim()).filter(Boolean),
         updatedAt: new Date().toISOString()
       };
 
@@ -136,17 +151,27 @@ export const CategoryRates: React.FC = () => {
       
       setModalOpen(false);
       resetForm();
+      setToast({ type: 'success', message: 'Đã lưu hạng phòng.' });
     } catch (error) {
       console.error("Lỗi khi lưu loại phòng:", error);
-      alert("Đã xảy ra lỗi khi lưu vào Firebase.");
+      setToast({ type: 'error', message: 'Đã xảy ra lỗi khi lưu vào Firebase.' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm(`Bạn có chắc chắn muốn xóa hạng phòng [${id}] không?`)) {
-      await deleteDoc(doc(db, 'room_categories', id));
+  const handleDelete = (id: string) => setDeleteId(id);
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    try {
+      await deleteDoc(doc(db, 'room_categories', deleteId));
+      setToast({ type: 'success', message: 'Đã xóa hạng phòng.' });
+    } catch (error) {
+      console.error("Lỗi khi xóa hạng phòng:", error);
+      setToast({ type: 'error', message: 'Xóa hạng phòng thất bại!' });
+    } finally {
+      setDeleteId(null);
     }
   };
 
@@ -160,7 +185,12 @@ export const CategoryRates: React.FC = () => {
       peakRate: row.peakRate ? Number(row.peakRate).toLocaleString('en-US') : '',
       maxOccupancy: row.maxOccupancy || 2,
       totalRooms: row.totalRooms || 1,
-      status: row.status || 'Hoạt động'
+      status: row.status || 'Hoạt động',
+      images: (row.images || []).join('\n'),
+      areaSqm: row.area_sqm ? String(row.area_sqm) : '',
+      bedType: row.bed_type || '',
+      view: row.view || '',
+      amenities: (row.amenities || []).join(', ')
     });
     setModalOpen(true);
   };
@@ -169,7 +199,8 @@ export const CategoryRates: React.FC = () => {
     setForm({ 
       id: '', name: '', description: '', 
       baseRate: '', weekendRate: '', peakRate: '', 
-      maxOccupancy: 2, totalRooms: 1, status: 'Hoạt động' 
+      maxOccupancy: 2, totalRooms: 1, status: 'Hoạt động',
+      images: '', areaSqm: '', bedType: '', view: '', amenities: ''
     });
   };
 
@@ -252,6 +283,60 @@ export const CategoryRates: React.FC = () => {
                   className="input-field w-full resize-none" 
                   rows={4}
                   placeholder="Mô tả ngắn gọn về tiện ích..." 
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Diện tích (m²)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={form.areaSqm}
+                    onChange={e => setForm({ ...form, areaSqm: e.target.value })}
+                    className="input-field w-full"
+                    placeholder="28"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Loại giường</label>
+                  <input
+                    value={form.bedType}
+                    onChange={e => setForm({ ...form, bedType: e.target.value })}
+                    className="input-field w-full"
+                    placeholder="1 giường King"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Tầm nhìn</label>
+                <input
+                  value={form.view}
+                  onChange={e => setForm({ ...form, view: e.target.value })}
+                  className="input-field w-full"
+                  placeholder="Hướng biển"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Tiện ích (cách nhau dấu phẩy)</label>
+                <input
+                  value={form.amenities}
+                  onChange={e => setForm({ ...form, amenities: e.target.value })}
+                  className="input-field w-full"
+                  placeholder="Wi-Fi, Điều hòa, Minibar"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-500 mb-1.5 block uppercase tracking-wider">Ảnh (mỗi dòng 1 URL)</label>
+                <textarea
+                  value={form.images}
+                  onChange={e => setForm({ ...form, images: e.target.value })}
+                  className="input-field w-full resize-none"
+                  rows={3}
+                  placeholder="/images/rooms/std-1.jpg"
                 />
               </div>
 
@@ -364,6 +449,18 @@ export const CategoryRates: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        isOpen={!!deleteId}
+        title="Xóa hạng phòng"
+        message={`Bạn có chắc chắn muốn xóa hạng phòng [${deleteId ?? ''}] không?`}
+        confirmLabel="Xóa"
+        danger
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteId(null)}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 };

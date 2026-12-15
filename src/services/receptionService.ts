@@ -1,6 +1,7 @@
 import { collection, doc, getDocs, query, Timestamp, writeBatch, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Reservation, Room } from '@/types';
+import { filterAvailableRooms } from '@/services/pricingService';
 
 /**
  * Lấy tất cả danh sách phòng (phục vụ vẽ RoomGrid)
@@ -25,33 +26,8 @@ export const getAvailableRooms = async (ngay_den: string, ngay_di: string): Prom
   const snapshot = await getDocs(q);
   const reservations = snapshot.docs.map(doc => doc.data() as Reservation);
 
-  const start = new Date(ngay_den).getTime();
-  const end = new Date(ngay_di).getTime();
-
-  // 3. Lọc ra các phòng trống (Kết hợp trạng thái vật lý + lịch booking)
-  const availableRooms = rooms.filter(room => {
-    // FIX BUG #1: Chỉ cho phép phòng có trạng thái vật lý = 'Available'
-    // Phòng Occupied, Dirty, Cleaning, Maintenance... đều bị loại
-    if (room.trang_thai_vat_ly !== 'Available') return false;
-
-    // Kiểm tra trùng lịch booking
-    const isConflict = reservations.some(res => {
-      if (res.so_phong !== room.so_phong) return false;
-      
-      // FIX: Bỏ qua các booking đã Hoàn tất hoặc đã Hủy (Hỗ trợ cả Anh/Việt)
-      const status = (res.trang_thai_booking || '').toLowerCase();
-      if (['completed', 'đã hoàn thành', 'canceled', 'đã hủy'].includes(status)) return false;
-
-      const resStart = new Date(res.ngay_den).getTime();
-      const resEnd = new Date(res.ngay_di).getTime();
-      // Điều kiện trùng: (Start A < End B) và (End A > Start B)
-      return start < resEnd && end > resStart;
-    });
-
-    return !isConflict;
-  });
-
-  return availableRooms;
+  // 3. Lọc phòng trống bằng công thức dùng chung với BookingSearch (trạng thái vật lý + lịch booking)
+  return filterAvailableRooms(rooms, reservations, ngay_den, ngay_di);
 };
 
 /**

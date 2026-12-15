@@ -23,7 +23,10 @@ vi.mock('firebase/firestore', () => {
     getFirestore:  vi.fn(),
     collection:    vi.fn((_db: unknown, path: string) => ({ path })),
     doc:           vi.fn((_db: unknown, path: string, id: string) => ({ path, id })),
-    getDocs:       vi.fn().mockResolvedValue({ docs: [] }),
+    getDocs:       vi.fn().mockResolvedValue({
+      empty: false,
+      docs: [{ id: 'room-doc-1', data: () => ({ so_phong: '101' }) }],
+    }),
     query:         vi.fn((ref: unknown) => ref),
     where:         vi.fn(),
     orderBy:       vi.fn(),

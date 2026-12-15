@@ -348,7 +348,7 @@ export const Reception: React.FC = () => {
   useEffect(() => {
     const q = query(
       collection(db, 'reservations'),
-      where('trang_thai_booking', 'in', ['Đã xác nhận', 'Checked-in']),
+      where('trang_thai_booking', 'in', ['Đã xác nhận', 'Checked-in', 'Pending']),
       orderBy('createdAt', 'desc')
     );
     const unsub = onSnapshot(q, snap => {

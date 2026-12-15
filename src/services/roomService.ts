@@ -13,10 +13,54 @@ export const setupMasterData = async (): Promise<void> => {
 
   // 1. Dữ liệu Categories
   const mockCategories: RoomCategory[] = [
-    { ma_loai_phong: 'STD', ten_loai_phong: 'Phòng Standard', gia_mac_dinh: '500000', mieu_ta: 'Phòng tiêu chuẩn' },
-    { ma_loai_phong: 'DLX', ten_loai_phong: 'Phòng Deluxe', gia_mac_dinh: '1000000', mieu_ta: 'Phòng cao cấp' },
-    { ma_loai_phong: 'SUP', ten_loai_phong: 'Phòng Superior', gia_mac_dinh: '750000', mieu_ta: 'Phòng thượng hạng' },
-    { ma_loai_phong: 'SUT', ten_loai_phong: 'Phòng Suite', gia_mac_dinh: '2000000', mieu_ta: 'Phòng Suite cao cấp' },
+    {
+      ma_loai_phong: 'STD',
+      ten_loai_phong: 'Phòng Standard',
+      gia_mac_dinh: '500000',
+      mieu_ta: 'Phòng tiêu chuẩn ấm cúng, đầy đủ tiện nghi cho kỳ nghỉ ngắn.',
+      maxOccupancy: 2,
+      images: ['/images/room-std.jpg'],
+      area_sqm: 22,
+      bed_type: '1 giường Queen',
+      view: 'Hướng phố',
+      amenities: ['Wi-Fi', 'Điều hòa', 'TV', 'Nước nóng'],
+    },
+    {
+      ma_loai_phong: 'DLX',
+      ten_loai_phong: 'Phòng Deluxe',
+      gia_mac_dinh: '1000000',
+      mieu_ta: 'Không gian rộng hơn, cửa sổ lớn và khu vực nghỉ riêng.',
+      maxOccupancy: 2,
+      images: ['/images/room-dlx.jpg'],
+      area_sqm: 30,
+      bed_type: '1 giường King',
+      view: 'Hướng vườn',
+      amenities: ['Wi-Fi', 'Điều hòa', 'Minibar', 'Bồn tắm'],
+    },
+    {
+      ma_loai_phong: 'SUP',
+      ten_loai_phong: 'Phòng Superior',
+      gia_mac_dinh: '750000',
+      mieu_ta: 'Phòng thượng hạng, ban công riêng nhìn ra thành phố.',
+      maxOccupancy: 3,
+      images: ['/images/room-sup.jpg'],
+      area_sqm: 28,
+      bed_type: '1 giường King + 1 sofa',
+      view: 'Ban công hướng thành phố',
+      amenities: ['Wi-Fi', 'Điều hòa', 'Ban công', 'Ấm đun nước'],
+    },
+    {
+      ma_loai_phong: 'SUT',
+      ten_loai_phong: 'Phòng Suite',
+      gia_mac_dinh: '2000000',
+      mieu_ta: 'Suite cao cấp gồm phòng khách riêng và tầm nhìn rộng.',
+      maxOccupancy: 4,
+      images: ['/images/room-sut.jpg'],
+      area_sqm: 45,
+      bed_type: '1 giường King + sofa bed',
+      view: 'Hướng biển',
+      amenities: ['Wi-Fi', 'Điều hòa', 'Ban công', 'Phòng khách', 'Minibar'],
+    },
   ];
 
   mockCategories.forEach(cat => {

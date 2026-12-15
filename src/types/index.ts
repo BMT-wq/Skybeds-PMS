@@ -70,6 +70,12 @@ export interface Reservation {
   tien_coc?: string; // string (Decimal)
   trang_thai_booking?: string;
   createdAt?: Timestamp | any;
+  // Thông tin khách tự đặt qua Guest Portal
+  email?: string;
+  gio_den_du_kien?: string;
+  ghi_chu?: string;
+  dich_vu?: string[];
+  hinh_thuc_tt?: string;
 }
 
 // --- Kiểu dữ liệu cho module Phòng (Rooms) ---
@@ -86,4 +92,16 @@ export interface RoomCategory {
   ten_loai_phong: string;
   gia_mac_dinh: string; // string (Decimal)
   mieu_ta?: string;
+  // Cấu hình mở rộng của bảng giá (CategoryRates)
+  weekendRate?: string; // string (Decimal)
+  peakRate?: string;    // string (Decimal)
+  maxOccupancy?: number;
+  totalRooms?: number;
+  status?: string;
+  // Thông tin hiển thị trên Guest Portal (tương thích ngược, có thể thiếu)
+  images?: string[];
+  area_sqm?: number;
+  bed_type?: string;
+  view?: string;
+  amenities?: string[];
 }
