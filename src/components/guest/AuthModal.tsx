@@ -1,7 +1,7 @@
 'use client';
 // src/components/guest/AuthModal.tsx – Đăng nhập / Đăng ký thành viên cho khách
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { addDoc, collection, getDocs, query, Timestamp, where } from 'firebase/firestore';
 import { Eye, EyeOff } from 'lucide-react';
@@ -13,15 +13,18 @@ import { redirectForRole } from '@/lib/auth';
 type Tab = 'login' | 'register';
 
 interface AuthModalProps {
-  open: boolean;
-  onClose: () => void;
+  open?: boolean;
+  onClose?: () => void;
   defaultTab?: Tab;
+  // page: dùng cùng giao diện ở /login thay vì dạng modal trong portal khách
+  page?: boolean;
+  from?: string | null;
 }
 
 const inputClass =
   'mt-1.5 w-full h-11 px-3 rounded-md border border-stone-200 bg-[#FAF9F6] text-sm text-[#18181B] placeholder:text-stone-400';
 
-export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab = 'login' }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab = 'login', page = false, from }) => {
   const { login } = useAuth();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(defaultTab);
@@ -29,6 +32,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // /login?tab=register và /login?tab=login dùng chung một component
+  useEffect(() => { setTab(defaultTab); setError(''); }, [defaultTab]);
 
   const reset = () => {
     setForm({ fullName: '', email: '', phone: '', password: '' });
@@ -38,7 +44,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
 
   const close = () => {
     reset();
-    onClose();
+    onClose?.();
   };
 
   const switchTab = (next: Tab) => {
@@ -55,9 +61,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
     setLoading(false);
     if (result.success) {
       close();
-      // Nhân viên đăng nhập từ portal khách phải rời sang trang quản trị
-      if (result.user?.role !== 'Guest') {
-        router.push(redirectForRole(result.user?.role));
+      // Trang /login luôn chuyển theo role (giữ `from` nếu là route admin hợp lệ);
+      // trong portal khách thì chỉ nhân viên mới rời trang, khách giữ nguyên chỗ đang đứng.
+      if (page || result.user?.role !== 'Guest') {
+        router.push(redirectForRole(result.user?.role, from));
         router.refresh();
       }
     } else setError(result.error || 'Đăng nhập thất bại.');
@@ -90,8 +97,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
         createdAt: Timestamp.now(),
       });
       const result = await login(email, form.password);
-      if (result.success) close();
-      else setError(result.error || 'Tạo tài khoản xong nhưng đăng nhập thất bại.');
+      if (result.success) {
+        close();
+        if (page) router.push('/');
+      } else setError(result.error || 'Tạo tài khoản xong nhưng đăng nhập thất bại.');
     } catch (err) {
       console.error('Lỗi đăng ký:', err);
       setError('Không thể tạo tài khoản. Vui lòng thử lại.');
@@ -100,15 +109,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
     }
   };
 
-  return (
-    <Modal isOpen={open} onClose={close} title="Tài khoản khách" size="sm">
+  const content = (
+    <>
       {/* Tab trượt */}
       <div className="relative grid grid-cols-2 bg-[#FAF9F6] border border-stone-200 rounded-lg p-1 mb-5">
         <span
           aria-hidden
-          className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-white border border-stone-200 shadow-sm transition-transform duration-300 ${
-            tab === 'login' ? 'translate-x-0' : 'translate-x-full'
-          }`}
+          className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-white border border-stone-200 shadow-sm transition-transform duration-300 ${tab === 'login' ? 'translate-x-0' : 'translate-x-full'
+            }`}
         />
         <button type="button" onClick={() => switchTab('login')} className={`relative z-10 h-10 text-sm font-semibold ${tab === 'login' ? 'text-[#1B6B78]' : 'text-[#57534E]'}`}>
           Đăng nhập
@@ -168,6 +176,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
       <p className="mt-4 text-center text-xs text-[#57534E]">
         Thành viên được giảm 5% khi đặt phòng.
       </p>
+      {page && tab === 'login' && <p className="mt-2 text-center text-xs text-[#1B6B78]"></p>}
+    </>
+  );
+
+  if (page) return (
+    <main className="min-h-screen flex items-center justify-center bg-[#FAF9F6] p-4">
+      <section className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
+        <h1 className="mb-5 text-center font-display text-2xl text-[#1B6B78]">Skybeds</h1>
+        {content}
+      </section>
+    </main>
+  );
+
+  return (
+    <Modal isOpen={!!open} onClose={close} title="Tài khoản khách" size="sm">
+      {content}
     </Modal>
   );
 };

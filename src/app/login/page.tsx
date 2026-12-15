@@ -1,13 +1,11 @@
-// src/app/login/page.tsx
-// Trang Đăng nhập (Server Component) bọc LoginForm (Client Component) trong Suspense
+// src/app/login/page.tsx – Một giao diện auth duy nhất, đổi mode qua ?tab=
+import { AuthModal } from '@/components/guest/AuthModal';
 
-import { Suspense } from 'react';
-import { LoginForm } from '@/page-components/LoginForm';
-
-export default function LoginPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-[#1C252E] flex items-center justify-center text-white">Đang tải...</div>}>
-      <LoginForm />
-    </Suspense>
-  );
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; from?: string }>;
+}) {
+  const { tab, from } = await searchParams;
+  return <AuthModal open page defaultTab={tab === 'register' ? 'register' : 'login'} from={from} />;
 }
