@@ -72,10 +72,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!form.fullName.trim()) return setError('Vui lòng nhập họ tên.');
-    if (!/\S+@\S+\.\S+/.test(form.email)) return setError('Email không hợp lệ.');
-    if (!form.phone.trim()) return setError('Vui lòng nhập số điện thoại.');
-    if (form.password.length < 6) return setError('Mật khẩu tối thiểu 6 ký tự.');
+    // Validation họ tên/email/SĐT/mật khẩu do server làm và trả cùng thông báo; client chỉ giữ khớp mật khẩu
     if (form.password !== form.confirmPassword) return setError('Mật khẩu xác nhận không khớp.');
 
     setLoading(true);
@@ -95,7 +92,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, defaultTab 
       if (result.success) {
         close();
         if (page) router.push('/');
-      } else setError(result.error || 'Tạo tài khoản xong nhưng đăng nhập thất bại.');
+      } else {
+        // Tài khoản đã tạo nhưng tự-đăng-nhập thất bại: về tab login thay vì kẹt ở thông báo mơ hồ
+        setTab('login');
+        setError(result.error || 'Tài khoản đã tạo. Vui lòng đăng nhập lại.');
+      }
     } catch (err) {
       console.error('Lỗi đăng ký:', err);
       setError('Không thể tạo tài khoản. Vui lòng thử lại.');

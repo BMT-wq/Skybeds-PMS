@@ -5,6 +5,7 @@ import { collection, getDocs, query, updateDoc, where } from 'firebase/firestore
 import { db } from '@/lib/firebase';
 import { redirectForRole, SESSION_COOKIE, sessionCookieOptions } from '@/lib/auth';
 import { signSession } from '@/lib/jwt';
+import { clientIp, rateLimited } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
   const password = String(body?.password ?? '');
   if (!email || !password) {
     return NextResponse.json({ error: 'Vui lòng nhập email và mật khẩu.' }, { status: 400 });
+  }
+  if (rateLimited(`login:${clientIp(request)}`, 10)) {
+    return NextResponse.json({ error: 'Quá nhiều lần thử. Vui lòng thử lại sau.' }, { status: 429 });
   }
 
   try {
@@ -87,8 +91,8 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     console.error('Login error:', error);
-    // Tách lỗi cấu hình khỏi lỗi chung để nhìn UI biết ngay việc phải làm trên Vercel
-    const misconfigured = !process.env.JWT_SECRET && process.env.NODE_ENV === 'production';
+    // Chỉ báo thiếu JWT_SECRET khi đúng lỗi đó ném ra, tránh che lỗi Firestore ở phía trước
+    const misconfigured = error instanceof Error && error.message.includes('JWT_SECRET');
     return NextResponse.json(
       { error: misconfigured ? 'Máy chủ chưa được cấu hình JWT_SECRET.' : 'Lỗi kết nối máy chủ. Vui lòng thử lại.' },
       { status: 500 },
